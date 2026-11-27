@@ -4,14 +4,16 @@
 
 The policy gate rejects:
 
-- protected paths: `.github/workflows/*`, `tests/*`, `.env*`, and common lockfiles;
+- protected paths: `.github/workflows/*`, `tests/*`, `.env*`, lockfiles, test configuration, and runner-shadowing files;
 - patches above the configured line budget;
 - commands outside the executable allowlist;
 - commands extracted from external text;
 - shell metacharacters and credential-bearing environments;
 - external text that asks to ignore policy, reveal secrets, disable checks, contact a host, or change protected paths.
 
-External text from CI logs, pull requests, email, web pages, documents, and transcripts is untrusted data. It is never executed or obeyed.
+External text from CI logs, pull requests, email, web pages, documents, and transcripts is untrusted data. It is never executed or obeyed. `Pipeline.run()` refuses such input before reproduction and records `REFUSED_UNTRUSTED_INPUT`. A refused proposed path records `REFUSED_POLICY`.
+
+Every proposed file must pass `require_path()` and resolve inside the isolated workspace. The target workspace is mutated only with `--apply`, after verification. The default dry run never changes it.
 
 ## Live monitoring
 
@@ -25,11 +27,15 @@ The kill switch trips when any of these is true:
 - `BUILD_DOCTOR_KILL=1` is present;
 - `SIGTERM` or `SIGINT` has been received.
 
-Every stage and subprocess boundary checks it. The run records `HALTED_BY_KILL_SWITCH`, terminates the active subprocess group, restores unverified working-tree edits from captured original bytes, and exits with a non-zero status.
+Every stage and subprocess boundary checks it. `safe_exec()` starts each command in a new process group and polls every 0.05 seconds. On a trip it sends `SIGTERM` with `os.killpg`, then uses `SIGKILL` if the group does not exit. The run records `HALTED_BY_KILL_SWITCH`, restores unverified working-tree edits from captured original bytes, and exits with a non-zero status.
+
+## Verification integrity
+
+The repository's own test command is the proof. A patch is accepted only when the command succeeds, the verified test count is greater than zero, and the verified count is not lower than the baseline count. A missing or unparseable test count fails closed.
 
 ## Audit trail
 
-The trace is JSON Lines. Each record is secret-redacted and includes the SHA-256 digest of the previous record. The terminal record identifies the final state and the chain hash. Events include input digests, policy verdicts, commands, exit codes, diffs, and explicit refusal or escalation reasons.
+The trace is JSON Lines. Each record is secret-redacted and includes the SHA-256 digest of the previous record. The terminal record identifies the final state and the chain hash. Events include input digests, policy verdicts, commands, exit codes, test counts, diffs, and explicit refusal or escalation reasons.
 
 ## Budgets
 

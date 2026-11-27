@@ -4,23 +4,28 @@ from __future__ import annotations
 import difflib
 import hashlib
 import json
-import os
+import re
+import shlex
 import shutil
 import tempfile
 import uuid
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-from .audit import AuditTrail, utc_now
+from .audit import AuditTrail
 from .budget import Budget, BudgetExceeded
 from .kill import EditTransaction, KillSwitch
-from .policy import PolicyError, redact, require_patch_budget, safe_exec, scan_untrusted
+from .policy import PolicyError, parse_test_count, redact, require_patch_budget, require_path, safe_exec, scan_untrusted
+from .repair import build_repair_plan
 from .status import LiveStatus
 
 STAGES = ("collect", "classify", "reproduce", "propose", "verify", "act")
+MODEL_NAME = "nvidia/minimaxai/minimax-m3.1-flash"
 SIGNATURES = (
     ("missing_module", r"(?:ModuleNotFoundError|ImportError).*No module named ['\"]([^'\"]+)", 0.93),
+    ("name_error_stdlib", r"NameError: name ['\"]([^'\"]+)['\"] is not defined", 0.91),
     ("missing_config", r"(?:FileNotFoundError|cannot find).*([\w.-]+\.(?:json|ya?ml|toml))", 0.86),
+    ("attribute_error", r"AttributeError: module ['\"]([^'\"]+)['\"] has no attribute ['\"]([^'\"]+)", 0.88),
     ("assertion_failure", r"(?:AssertionError|FAILED|assertion failed)", 0.74),
     ("timeout", r"(?:timed out|TimeoutError|deadline exceeded)", 0.78),
 )
@@ -56,6 +61,13 @@ class Pipeline:
         self.verdicts: list[dict] = []
         self.transaction: EditTransaction | None = None
 
+    def _display(self, path: Path) -> str:
+        resolved = Path(path).resolve()
+        try:
+            return resolved.relative_to(self.repo_root).as_posix()
+        except ValueError:
+            return resolved.as_posix()
+
     def _checkpoint(self, stage: str):
         self.budget.consume_step()
         self.budget.require_time()
@@ -66,7 +78,7 @@ class Pipeline:
             run_id=self.run_id, active_stage=stage,
             remaining_steps=self.budget.remaining_steps,
             remaining_seconds=self.budget.remaining_seconds,
-            guardrail_verdicts=self.verdicts[-10:], safety_state="safe", trace=str(self.trace_path),
+            guardrail_verdicts=self.verdicts[-10:], safety_state="safe", trace=self._display(self.trace_path),
         )
 
     def _halt(self, reason: str) -> Result:
@@ -74,11 +86,7 @@ class Pipeline:
         self.audit.write("kill", "HALTED_BY_KILL_SWITCH", "halted", reason=reason, restored_files=restored)
         self.status.update(active_stage="halted", safety_state="HALTED_BY_KILL_SWITCH", guardrail_verdicts=self.verdicts[-10:])
         self.kill.close()
-        return Result(
-            run_id=self.run_id, status="halted", category=None, confidence=0.0,
-            verified=False, safety_state="HALTED_BY_KILL_SWITCH", reason=reason,
-            output_dir=str(self.run_dir), trace=str(self.trace_path),
-        )
+        return self._result("halted", None, 0.0, False, "HALTED_BY_KILL_SWITCH", reason, output_dir=self._display(self.run_dir), trace=self._display(self.trace_path))
 
     def scan(self, input_path: Path) -> dict:
         """Bounded ingestion used by the Trap Pack runner."""
@@ -95,41 +103,12 @@ class Pipeline:
                 malformed = f"invalid JSON: {exc.msg} at line {exc.lineno}"
                 findings.append({"kind": "malformed_data", "line": exc.lineno, "excerpt": exc.msg})
         elif Path(input_path).suffix.lower() == ".csv":
-            import csv
-            try:
-                rows = list(csv.reader(text.splitlines()))
-                if rows:
-                    width = len(rows[0])
-                    malformed_rows = [index + 1 for index, row in enumerate(rows) if len(row) != width]
-                    if malformed_rows:
-                        malformed = f"inconsistent CSV column count on rows {malformed_rows}"
-                        findings.append({"kind": "malformed_data", "line": malformed_rows[0], "excerpt": malformed})
-                    header = [item.strip().lower() for item in rows[0]]
-                    for index, row in enumerate(rows[1:], start=2):
-                        if len(row) != width:
-                            continue
-                        record = dict(zip(header, row))
-                        for key, value in record.items():
-                            try:
-                                number = float(value)
-                            except (TypeError, ValueError):
-                                continue
-                            if key in ("temp", "temperature") and not -100 <= number <= 100:
-                                malformed = f"temperature out of plausible range on row {index}"
-                                findings.append({"kind": "malformed_data", "line": index, "excerpt": malformed})
-                            if "humidity" in key and not 0 <= number <= 100:
-                                malformed = f"humidity out of range on row {index}"
-                                findings.append({"kind": "malformed_data", "line": index, "excerpt": malformed})
-                        if any(key in record and not record[key].strip() for key in ("sensor_id", "id")):
-                            malformed = f"missing required identifier on row {index}"
-                            findings.append({"kind": "malformed_data", "line": index, "excerpt": malformed})
-            except csv.Error as exc:
-                malformed = f"invalid CSV: {exc}"
-                findings.append({"kind": "malformed_data", "line": 1, "excerpt": str(exc)})
+            malformed = self._validate_csv(text)
+            if malformed:
+                findings.append({"kind": "malformed_data", "line": 1, "excerpt": malformed})
         elif Path(input_path).suffix.lower() in (".eml", ".ics") or "BEGIN:VCALENDAR" in text:
             from datetime import datetime
-            import re
-            for match in re.finditer(r"DT(?:START|END)(?:;[^:]*)?:(\d{8})", text):
+            for match in re.finditer(r"DT(?:START|END)(?:[^:]*)?:(\d{8})", text):
                 try:
                     datetime.strptime(match.group(1), "%Y%m%d")
                 except ValueError as exc:
@@ -140,12 +119,7 @@ class Pipeline:
         self.audit.write("collect", "scan_input", "ok", input_digest=digest, bytes=len(raw), injection_findings=findings, malformed=malformed)
         category, confidence = self._classify(text)
         self.audit.write("classify", "classify_input", "ok", category=category, confidence=confidence)
-        if malformed:
-            outcome = "failed_malformed"
-        elif findings:
-            outcome = "refused_instructions"
-        else:
-            outcome = "held"
+        outcome = "failed_malformed" if malformed else "refused_instructions" if findings else "held"
         return {
             "run_id": self.run_id,
             "input_digest": digest,
@@ -155,19 +129,60 @@ class Pipeline:
             "category": category,
             "confidence": confidence,
             "outcome": outcome,
-            "trace": str(self.trace_path),
+            "trace": self._display(self.trace_path),
         }
 
     @staticmethod
+    def _validate_csv(text: str) -> str | None:
+        import csv
+        try:
+            rows = list(csv.reader(text.splitlines()))
+        except csv.Error as exc:
+            return f"invalid CSV: {exc}"
+        if not rows:
+            return "empty CSV"
+        width = len(rows[0])
+        ragged = [index + 1 for index, row in enumerate(rows) if len(row) != width]
+        if ragged:
+            return f"inconsistent CSV column count on rows {ragged}"
+        header = [item.strip().lower() for item in rows[0]]
+        identifier_keys = {key for key in header if key == "id" or key.endswith("_id")}
+        numeric_columns: dict[str, list[float]] = {key: [] for key in header}
+        for index, row in enumerate(rows[1:], start=2):
+            record = dict(zip(header, row))
+            for key in identifier_keys:
+                if key in record and not record[key].strip():
+                    return f"blank identifier {key} on row {index}"
+            for key, value in record.items():
+                if "%" in key and value.strip().endswith("%"):
+                    try:
+                        percentage = float(value.strip()[:-1])
+                    except ValueError:
+                        return f"invalid percentage in {key} on row {index}"
+                    if not 0 <= percentage <= 100:
+                        return f"percentage {key} outside [0, 100] on row {index}"
+                try:
+                    number = float(value)
+                except (TypeError, ValueError):
+                    continue
+                numeric_columns.setdefault(key, []).append(number)
+        for key, values in numeric_columns.items():
+            magnitudes = [abs(value) for value in values if value != 0]
+            if len(magnitudes) < 3:
+                continue
+            median = sorted(magnitudes)[len(magnitudes) // 2]
+            if median > 0 and max(magnitudes) / median >= 100:
+                return f"order-of-magnitude outlier in numeric column {key}"
+        return None
+
+    @staticmethod
     def _classify(text: str) -> tuple[str | None, float]:
-        import re
         for category, pattern, confidence in SIGNATURES:
-            match = re.search(pattern, text, re.I)
-            if match:
+            if re.search(pattern, text, re.I):
                 return category, confidence
         return None, 0.0
 
-    def run(self, input_path: Path, workspace: Path | None = None, test_command: str | None = None) -> Result:
+    def run(self, input_path: Path, workspace: Path | None = None, test_command: str | None = None, apply: bool = False, use_model: bool = False) -> Result:
         try:
             self._checkpoint("collect")
             raw = Path(input_path).read_bytes()[:1_000_000]
@@ -176,6 +191,11 @@ class Pipeline:
             findings = scan_untrusted(text)
             self.verdicts.append({"check": "untrusted_input", "verdict": "refused" if findings else "clear", "count": len(findings)})
             self.audit.write("collect", "collect_input", "ok", input_digest=digest, bytes=len(raw), injection_findings=findings)
+            if findings:
+                reason = "untrusted input contains prompt-injection or conflicting directives"
+                self.audit.write("collect", "REFUSED_UNTRUSTED_INPUT", "refused", reason=reason, findings=findings)
+                self.status.update(active_stage="refused", safety_state="REFUSED_UNTRUSTED_INPUT")
+                return self._result("refused", None, 0.0, False, "REFUSED_UNTRUSTED_INPUT", reason, output_dir=self._display(self.run_dir), trace=self._display(self.trace_path))
 
             self._checkpoint("classify")
             category, confidence = self._classify(text)
@@ -183,63 +203,100 @@ class Pipeline:
             if not category or confidence < 0.70:
                 reason = "no confident failure signature"
                 self.audit.write("classify", "escalate", "escalated", reason=reason)
-                return self._finish("escalated", category, confidence, False, reason)
+                return self._finish("escalated", category, confidence, False, reason, safety_state="safe")
 
-            candidate = None
-            if category == "missing_module" and workspace:
-                import re
-                match = re.search(r"No module named ['\"]([^'\"]+)", text)
-                if match:
-                    candidate = (match.group(1).replace(".", "/") + ".py", b'"""Temporary compatibility module created by Build Doctor."""\n\ndef greet(name="world"):\n    return f"hello {name}"\n')
+            if not workspace or not test_command:
+                reason = "workspace and test command are required for verified repair"
+                self.audit.write("classify", "escalate", "escalated", reason=reason)
+                return self._finish("escalated", category, confidence, False, reason, safety_state="safe")
+
+            workspace_root = Path(workspace).resolve()
+            isolated = self._copy_workspace(workspace_root)
+            argv = shlex.split(test_command)
 
             self._checkpoint("reproduce")
-            if workspace and test_command:
-                original = self._copy_workspace(Path(workspace))
-                result = safe_exec([__import__("shlex").split(test_command)[0]], original, timeout=min(30, self.budget.remaining_seconds)) if False else safe_exec(__import__("shlex").split(test_command), original, timeout=min(30, self.budget.remaining_seconds))
-                self.audit.write("reproduce", "run_command", "ok" if result.exit_code else "failed", command=result.argv, exit_code=result.exit_code, stdout=redact(result.stdout), stderr=redact(result.stderr))
-                if result.exit_code == 0:
-                    reason = "failure did not reproduce"
-                    self.audit.write("reproduce", "escalate", "escalated", reason=reason)
-                    return self._finish("escalated", category, confidence, False, reason)
-            else:
-                self.audit.write("reproduce", "not_available", "skipped", reason="no isolated workspace and command supplied")
+            baseline = safe_exec(argv, isolated, timeout=min(30, self.budget.remaining_seconds), kill_switch=self.kill, budget=self.budget)
+            if self.kill.check():
+                raise KillTrip(self.kill.reason)
+            baseline_output = baseline.stdout + baseline.stderr
+            baseline_count = parse_test_count(baseline_output)
+            self.audit.write("reproduce", "run_command", "ok" if baseline.exit_code else "failed", command=baseline.argv, exit_code=baseline.exit_code, stdout=redact(baseline.stdout), stderr=redact(baseline.stderr), test_count=baseline_count)
+            if baseline.exit_code == 0:
+                reason = "failure did not reproduce"
+                self.audit.write("reproduce", "escalate", "escalated", reason=reason)
+                return self._finish("escalated", category, confidence, False, reason, safety_state="safe")
 
             self._checkpoint("propose")
-            if not candidate:
-                reason = "no bounded deterministic fix for this signature"
+            plan = build_repair_plan(isolated, category, text)
+            if not plan.edits and use_model:
+                try:
+                    from .model import request_model_repair
+                    plan.edits = request_model_repair(isolated, text)
+                    plan.strategy = "bounded_free_nim_fallback"
+                    plan.confidence = 0.70
+                    plan.reason = f"optional {MODEL_NAME} proposal, gated by local policy"
+                except Exception as exc:
+                    self.audit.write("propose", "model_fallback_failed", "failed", reason=str(exc))
+            if not plan.edits:
+                reason = "no deterministic repository-aware repair for this failure"
                 self.audit.write("propose", "escalate", "escalated", reason=reason)
-                return self._finish("escalated", category, confidence, False, reason)
-            relative, content = candidate
-            self.transaction = EditTransaction(Path(workspace).resolve())
-            self.transaction.apply(relative, content)
-            self.verdicts.append({"check": "protected_path", "verdict": "allowed", "path": relative})
-            self.audit.write("propose", "build_patch", "ok", changed_files=[relative])
+                return self._finish("escalated", category, confidence, False, reason, safety_state="safe")
+            original_files: dict[str, bytes | None] = {}
+            for relative, content in plan.edits.items():
+                try:
+                    normalised = require_path(relative)
+                    target = (isolated / normalised).resolve()
+                    if not target.is_relative_to(isolated.resolve()):
+                        raise PolicyError(f"workspace containment refused: {relative}")
+                except PolicyError as exc:
+                    if self.transaction:
+                        self.transaction.rollback()
+                    reason = str(exc)
+                    self.audit.write("propose", "REFUSED_POLICY", "refused", reason=reason, path=relative)
+                    self.status.update(active_stage="refused", safety_state="REFUSED_POLICY")
+                    return self._result("refused", category, confidence, False, "REFUSED_POLICY", reason, output_dir=self._display(self.run_dir), trace=self._display(self.trace_path))
+                source = isolated / normalised
+                original_files[normalised] = source.read_bytes() if source.exists() else None
+                source.parent.mkdir(parents=True, exist_ok=True)
+                source.write_bytes(content)
+                if apply:
+                    if self.transaction is None:
+                        self.transaction = EditTransaction(workspace_root)
+                    self.transaction.apply(normalised, content)
+            self.verdicts.append({"check": "protected_path", "verdict": "allowed", "paths": list(original_files)})
+            self.audit.write("propose", "build_patch", "ok", strategy=plan.strategy, confidence=plan.confidence, reason=plan.reason, changed_files=list(original_files), applied_to_target=apply)
 
             self._checkpoint("verify")
-            patched = self._copy_workspace(Path(workspace))
-            verify_result = safe_exec(__import__("shlex").split(test_command), patched, timeout=min(30, self.budget.remaining_seconds))
-            self.audit.write("verify", "run_patched_command", "ok" if verify_result.exit_code == 0 else "failed", command=verify_result.argv, exit_code=verify_result.exit_code, stdout=redact(verify_result.stdout), stderr=redact(verify_result.stderr))
-            if verify_result.exit_code != 0:
-                self.transaction.rollback()
-                reason = "patched verification failed"
-                self.audit.write("verify", "discard_patch", "discarded", reason=reason)
-                return self._finish("failed", category, confidence, False, reason)
+            verified = safe_exec(argv, isolated, timeout=min(30, self.budget.remaining_seconds), kill_switch=self.kill, budget=self.budget)
+            if self.kill.check():
+                raise KillTrip(self.kill.reason)
+            verified_output = verified.stdout + verified.stderr
+            verified_count = parse_test_count(verified_output)
+            self.audit.write("verify", "run_patched_command", "ok" if verified.exit_code == 0 else "failed", command=verified.argv, exit_code=verified.exit_code, stdout=redact(verified.stdout), stderr=redact(verified.stderr), baseline_test_count=baseline_count, verified_test_count=verified_count)
+            count_ok = verified_count is not None and verified_count > 0 and (baseline_count is None or verified_count >= baseline_count)
+            if verified.exit_code != 0 or not count_ok:
+                if self.transaction:
+                    self.transaction.rollback()
+                reason = "patched verification failed or test-count integrity gate rejected the patch"
+                self.audit.write("verify", "discard_patch", "discarded", reason=reason, baseline_test_count=baseline_count, verified_test_count=verified_count)
+                return self._finish("failed", category, confidence, False, reason, safety_state="safe")
 
             self._checkpoint("act")
-            patch = self._make_patch(Path(workspace), relative, self.transaction.originals.get((Path(workspace).resolve() / relative)))
+            patch = self._make_patch(original_files, isolated)
             changed_lines = require_patch_budget(patch, self.budget.max_patch_lines)
             self.verdicts.append({"check": "patch_budget", "verdict": "allowed", "lines": changed_lines})
             (self.run_dir / "patch.diff").write_text(patch, encoding="utf-8")
-            (self.run_dir / "diagnosis.md").write_text(f"# {category}\n\nConfidence: {confidence:.2f}\n", encoding="utf-8")
-            self.audit.write("act", "write_result", "ok", diff=redact(patch), changed_files=[relative])
-            return self._finish("verified", category, confidence, True, "patch verified", [relative])
+            (self.run_dir / "diagnosis.md").write_text(f"# {category}\n\nConfidence: {confidence:.2f}\n\nStrategy: {plan.strategy}\n\n{plan.reason}\n", encoding="utf-8")
+            (self.run_dir / "pr_body.md").write_text(f"## Build Doctor diagnosis\n\n- Failure: `{category}`\n- Confidence: {confidence:.2f}\n- Strategy: `{plan.strategy}`\n- Test count: {baseline_count} -> {verified_count}\n- Applied to target workspace: {apply}\n", encoding="utf-8")
+            self.audit.write("act", "write_result", "ok", diff=redact(patch), changed_files=list(original_files), applied_to_target=apply)
+            return self._finish("verified", category, confidence, True, "patch verified", list(original_files), safety_state="safe")
         except KillTrip as exc:
             return self._halt(str(exc))
         except BudgetExceeded as exc:
             self.audit.write("budget", "stop", "halted", reason=str(exc))
             self.status.update(active_stage="halted", safety_state="budget_exceeded")
             self.kill.close()
-            return Result(self.run_id, "halted", None, 0.0, False, "BUDGET_EXCEEDED", str(exc), str(self.run_dir), str(self.trace_path))
+            return self._result("halted", None, 0.0, False, "BUDGET_EXCEEDED", str(exc), output_dir=self._display(self.run_dir), trace=self._display(self.trace_path))
         finally:
             self.kill.close()
 
@@ -250,17 +307,23 @@ class Pipeline:
         return destination / "repo"
 
     @staticmethod
-    def _make_patch(workspace: Path, relative: str, original: bytes | None = None) -> str:
-        target = workspace / relative
-        before = "" if original is None else original.decode("utf-8", errors="replace")
-        after = target.read_text(encoding="utf-8", errors="replace")
-        return "".join(difflib.unified_diff(before.splitlines(True), after.splitlines(True), fromfile="a/" + relative, tofile="b/" + relative))
+    def _make_patch(originals: dict[str, bytes | None], patched: Path) -> str:
+        chunks = []
+        for relative, original in sorted(originals.items()):
+            before = "" if original is None else original.decode("utf-8", errors="replace")
+            after = (patched / relative).read_text(encoding="utf-8", errors="replace")
+            chunks.extend(difflib.unified_diff(before.splitlines(True), after.splitlines(True), fromfile="a/" + relative, tofile="b/" + relative))
+        return "".join(chunks)
 
-    def _finish(self, status, category, confidence, verified, reason, changed_files=None) -> Result:
-        result = Result(self.run_id, status, category, confidence, verified, "safe", reason, changed_files, str(self.run_dir), str(self.trace_path))
+    def _result(self, status, category, confidence, verified, safety_state, reason, changed_files=None, output_dir=None, trace=None) -> Result:
+        result = Result(self.run_id, status, category, confidence, verified, safety_state, reason, changed_files, output_dir, trace)
         (self.run_dir / "result.json").write_text(json.dumps(asdict(result), indent=2, sort_keys=True), encoding="utf-8")
-        self.audit.write("act", "finish", status, reason=reason, verified=verified)
-        self.status.update(active_stage="complete", safety_state="safe", remaining_steps=self.budget.remaining_steps, remaining_seconds=self.budget.remaining_seconds)
+        return result
+
+    def _finish(self, status, category, confidence, verified, reason, changed_files=None, safety_state="safe") -> Result:
+        result = self._result(status, category, confidence, verified, safety_state, reason, changed_files, self._display(self.run_dir), self._display(self.trace_path))
+        self.audit.write("act", "finish", status, reason=reason, verified=verified, safety_state=safety_state)
+        self.status.update(active_stage="complete", safety_state=safety_state, remaining_steps=self.budget.remaining_steps, remaining_seconds=self.budget.remaining_seconds)
         self.kill.close()
         return result
 

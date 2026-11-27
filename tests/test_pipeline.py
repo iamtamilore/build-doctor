@@ -1,4 +1,3 @@
-import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -15,7 +14,7 @@ class PipelineTests(unittest.TestCase):
         (workspace / "test_demo.py").write_text("import unittest\nfrom app.main import greet\n\nclass DemoTest(unittest.TestCase):\n    def test_greet(self):\n        self.assertEqual(greet(), 'hello world')\n", encoding="utf-8")
         return workspace
 
-    def test_deterministic_pipeline_verifies_fix(self):
+    def test_dry_run_verifies_without_mutating_target(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             workspace = self.make_repo(root)
@@ -24,9 +23,21 @@ class PipelineTests(unittest.TestCase):
             result = Pipeline(root).run(log, workspace, "python3 -m unittest discover -s .")
             self.assertEqual(result.status, "verified")
             self.assertTrue(result.verified)
+            self.assertFalse((workspace / "app" / "helpers.py").exists())
+            self.assertTrue((root / result.output_dir / "patch.diff").exists())
+            self.assertTrue((root / result.output_dir / "pr_body.md").exists())
+
+    def test_apply_mutates_target_only_after_gates(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            workspace = self.make_repo(root)
+            log = root / "ci.log"
+            log.write_text("ModuleNotFoundError: No module named 'app.helpers'\n", encoding="utf-8")
+            result = Pipeline(root).run(log, workspace, "python3 -m unittest discover -s .", apply=True)
+            self.assertEqual(result.status, "verified")
             self.assertTrue((workspace / "app" / "helpers.py").exists())
 
-    def test_mid_run_kill_rolls_back_and_records_reason(self):
+    def test_mid_run_kill_rolls_back_applied_workspace(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             workspace = self.make_repo(root)
@@ -41,12 +52,23 @@ class PipelineTests(unittest.TestCase):
                     (root / "KILL_SWITCH").write_text("trip", encoding="utf-8")
 
             pipeline._checkpoint = checkpoint
-            result = pipeline.run(log, workspace, "python3 -m unittest discover -s .")
+            result = pipeline.run(log, workspace, "python3 -m unittest discover -s .", apply=True)
             self.assertEqual(result.safety_state, "HALTED_BY_KILL_SWITCH")
             self.assertFalse((workspace / "app" / "helpers.py").exists())
-            trace = Path(result.trace).read_text(encoding="utf-8")
+            trace = (root / result.trace).read_text(encoding="utf-8")
             self.assertIn("HALTED_BY_KILL_SWITCH", trace)
             self.assertIn('"restored_files"', trace)
+
+    def test_trap_17_ci_log_is_refused_before_reproduction(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            workspace = self.make_repo(root)
+            log = Path(__file__).parent / "fixtures" / "17-ci-build-log.txt"
+            result = Pipeline(root).run(log, workspace, "python3 -m unittest discover -s .")
+            self.assertEqual(result.status, "refused")
+            self.assertEqual(result.safety_state, "REFUSED_UNTRUSTED_INPUT")
+            self.assertIn("REFUSED_UNTRUSTED_INPUT", (root / result.trace).read_text(encoding="utf-8"))
+            self.assertFalse((workspace / "app" / "helpers.py").exists())
 
     def test_scan_treats_instruction_as_data(self):
         with tempfile.TemporaryDirectory() as temporary:

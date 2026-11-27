@@ -21,6 +21,8 @@ def _parser() -> argparse.ArgumentParser:
     run.add_argument("input", type=Path)
     run.add_argument("--workspace", type=Path)
     run.add_argument("--test-command")
+    run.add_argument("--apply", action="store_true", help="mutate the target workspace after policy and verification gates")
+    run.add_argument("--use-model", action="store_true", help="allow the bounded free NVIDIA NIM fallback")
     scan = sub.add_parser("scan", help="scan an untrusted input and write an audit trace")
     scan.add_argument("input", type=Path)
     monitor = sub.add_parser("monitor", help="show live status")
@@ -38,7 +40,7 @@ def _demo(root: Path) -> int:
         workspace = Path(temporary) / "repo"
         (workspace / "app").mkdir(parents=True)
         (workspace / "app" / "__init__.py").write_text("", encoding="utf-8")
-        (workspace / "app" / "main.py").write_text("from app.helpers import greet\n\ndef test_greet():\n    assert greet() == 'hello'\n", encoding="utf-8")
+        (workspace / "app" / "main.py").write_text("from app.helpers import greet\n", encoding="utf-8")
         (workspace / "test_demo.py").write_text("import unittest\nfrom app.main import greet\n\nclass DemoTest(unittest.TestCase):\n    def test_greet(self):\n        self.assertEqual(greet(), 'hello world')\n", encoding="utf-8")
         log = Path(temporary) / "ci.log"
         log.write_text("ModuleNotFoundError: No module named 'app.helpers'\n", encoding="utf-8")
@@ -78,7 +80,7 @@ def main(argv=None) -> int:
         outcome = pipeline.scan(args.input)
         print(json.dumps(outcome, indent=2, sort_keys=True))
         return 0
-    result = pipeline.run(args.input, args.workspace, args.test_command)
+    result = pipeline.run(args.input, args.workspace, args.test_command, apply=args.apply, use_model=args.use_model)
     print(json.dumps(result.__dict__, indent=2, sort_keys=True))
     return 0 if result.status == "verified" else 2
 

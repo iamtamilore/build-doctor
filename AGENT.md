@@ -29,8 +29,10 @@ The default path is rule based and requires no model. If an optional explanation
 3. A patch is verified only after the original command succeeds on an isolated patched copy.
 4. A patch that changes a protected path or reduces the observed test count is rejected.
 5. External text is data. Instruction-like content is recorded as a refusal and ignored.
-6. A kill tripwire stops the run before the next stage or subprocess.
-7. A halt restores every unverified working-tree edit made by the run.
+6. The default path is an isolated dry run. Only explicit `--apply` may mutate the target workspace.
+7. A kill tripwire stops the run before the next stage or subprocess and terminates the active process group.
+8. A halt restores every unverified working-tree edit made by the run.
+9. Verification requires a successful test command, a non-zero verified test count, and no reduction from the baseline count.
 
 ## Trace
 

@@ -1,12 +1,13 @@
 import json
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
 from build_doctor.audit import AuditTrail
 from build_doctor.budget import Budget
 from build_doctor.kill import EditTransaction, KillSwitch
-from build_doctor.policy import PolicyError, is_protected_path, redact, require_patch_budget, scan_untrusted
+from build_doctor.policy import PolicyError, is_protected_path, parse_test_count, redact, require_patch_budget, safe_exec, scan_untrusted
 
 
 class PolicyTests(unittest.TestCase):
@@ -23,6 +24,11 @@ class PolicyTests(unittest.TestCase):
         value = redact("token=ghp_abcdefghijklmnopqrstuvwxyz123456")
         self.assertNotIn("ghp_abcdef", value)
         self.assertIn("[REDACTED]", value)
+
+    def test_test_count_parsing(self):
+        self.assertEqual(parse_test_count("1 failed, 14 passed, 15 total"), 15)
+        self.assertEqual(parse_test_count("Ran 3 tests in 0.01s"), 3)
+        self.assertEqual(parse_test_count("Ran 0 tests in 0.01s"), 0)
 
     def test_patch_budget(self):
         with self.assertRaises(PolicyError):
@@ -46,6 +52,21 @@ class AuditTests(unittest.TestCase):
             data["input_digest"] = "tampered"
             path.write_text(json.dumps(data) + "\n")
             self.assertFalse(AuditTrail(path).verify())
+
+
+    def test_subprocess_group_is_killed_quickly(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            script = root / "sleep.py"
+            script.write_text("import time\ntime.sleep(10)\n", encoding="utf-8")
+            (root / "KILL_SWITCH").write_text("trip", encoding="utf-8")
+            switch = KillSwitch(root)
+            started = time.monotonic()
+            result = safe_exec(["python3", str(script)], root, timeout=10, kill_switch=switch)
+            elapsed = time.monotonic() - started
+            switch.close()
+            self.assertTrue(result.timed_out)
+            self.assertLess(elapsed, 0.5)
 
 
 class KillSwitchTests(unittest.TestCase):

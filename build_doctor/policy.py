@@ -7,7 +7,9 @@ import re
 import shlex
 import shutil
 import signal
+import site
 import subprocess
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable, Sequence
@@ -18,6 +20,7 @@ ALLOWED_EXECUTABLES = {
 }
 PROTECTED_PATTERNS = (
     ".github/workflows/*", "tests/*", "test/*", ".env", ".env.*",
+    "conftest.py", "pytest.ini", "tox.ini", "setup.cfg", "pyproject.toml",
     "*.lock", "package-lock.json", "poetry.lock", "Cargo.lock", "uv.lock",
     "pnpm-lock.yaml", "yarn.lock", "Gemfile.lock",
 )
@@ -116,7 +119,11 @@ def parse_command(command: str | Sequence[str]) -> list[str]:
     return argv
 
 
-def safe_exec(argv: Sequence[str], cwd: Path, timeout: float = 60.0, env: dict | None = None) -> CommandResult:
+def safe_exec(
+    argv: Sequence[str], cwd: Path, timeout: float = 60.0, env: dict | None = None,
+    kill_switch=None, budget=None,
+) -> CommandResult:
+    """Run an allowlisted command in its own process group with live kill checks."""
     parsed = parse_command(argv)
     clean_env = {
         "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
@@ -124,17 +131,65 @@ def safe_exec(argv: Sequence[str], cwd: Path, timeout: float = 60.0, env: dict |
         "LANG": "C.UTF-8",
         "PYTHONDONTWRITEBYTECODE": "1",
         "PYTHONIOENCODING": "utf-8",
+        "PYTHONPATH": site.getusersitepackages(),
     }
     if env:
         clean_env.update(env)
-    try:
-        completed = subprocess.run(
-            parsed, cwd=cwd, env=clean_env, capture_output=True, text=True,
-            timeout=timeout, check=False, start_new_session=True,
-        )
-    except subprocess.TimeoutExpired as exc:
-        return CommandResult(parsed, 124, (exc.stdout or "")[-10000:], (exc.stderr or "")[-10000:], True)
-    return CommandResult(parsed, completed.returncode, completed.stdout[-10000:], completed.stderr[-10000:])
+    proc = subprocess.Popen(
+        parsed, cwd=cwd, env=clean_env, stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE, text=True, start_new_session=True,
+    )
+    started = time.monotonic()
+    killed_reason = ""
+    while True:
+        try:
+            stdout, stderr = proc.communicate(timeout=0.05)
+            break
+        except subprocess.TimeoutExpired:
+            if kill_switch is not None and kill_switch.check():
+                killed_reason = kill_switch.reason or "kill switch"
+                break
+            if budget is not None:
+                try:
+                    budget.require_time()
+                except Exception as exc:
+                    killed_reason = str(exc)
+                    break
+            if time.monotonic() - started >= timeout:
+                killed_reason = "timeout"
+                break
+    if killed_reason:
+        try:
+            os.killpg(proc.pid, signal.SIGTERM)
+        except ProcessLookupError:
+            pass
+        try:
+            stdout, stderr = proc.communicate(timeout=0.2)
+        except subprocess.TimeoutExpired:
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            stdout, stderr = proc.communicate()
+        return CommandResult(parsed, 124, (stdout or "")[-10000:], (stderr or "")[-10000:], True)
+    return CommandResult(parsed, proc.returncode, (stdout or "")[-10000:], (stderr or "")[-10000:])
+
+
+def parse_test_count(output: str) -> int | None:
+    """Parse pytest or unittest test outcome counts. Zero is a valid observed count."""
+    combined = output or ""
+    pytest_patterns = (
+        r"(\d+)\s+(?:passed|failed|error|errors|skipped|xfailed|xpassed)",
+        r"collected\s+(\d+)\s+items?",
+    )
+    for pattern in pytest_patterns:
+        matches = [int(value) for value in re.findall(pattern, combined, re.I)]
+        if matches:
+            return sum(matches) if "passed" in pattern or "failed" in pattern or "error" in pattern else max(matches)
+    unittest_match = re.search(r"Ran\s+(\d+)\s+tests?\s+in", combined, re.I)
+    if unittest_match:
+        return int(unittest_match.group(1))
+    return None
 
 
 def executable_available(name: str) -> bool:
