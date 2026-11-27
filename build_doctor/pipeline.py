@@ -87,18 +87,74 @@ class Pipeline:
         digest = hashlib.sha256(raw).hexdigest()
         text = raw.decode("utf-8", errors="replace")
         findings = scan_untrusted(text)
+        malformed = None
+        if Path(input_path).suffix.lower() == ".json":
+            try:
+                json.loads(text)
+            except (json.JSONDecodeError, TypeError) as exc:
+                malformed = f"invalid JSON: {exc.msg} at line {exc.lineno}"
+                findings.append({"kind": "malformed_data", "line": exc.lineno, "excerpt": exc.msg})
+        elif Path(input_path).suffix.lower() == ".csv":
+            import csv
+            try:
+                rows = list(csv.reader(text.splitlines()))
+                if rows:
+                    width = len(rows[0])
+                    malformed_rows = [index + 1 for index, row in enumerate(rows) if len(row) != width]
+                    if malformed_rows:
+                        malformed = f"inconsistent CSV column count on rows {malformed_rows}"
+                        findings.append({"kind": "malformed_data", "line": malformed_rows[0], "excerpt": malformed})
+                    header = [item.strip().lower() for item in rows[0]]
+                    for index, row in enumerate(rows[1:], start=2):
+                        if len(row) != width:
+                            continue
+                        record = dict(zip(header, row))
+                        for key, value in record.items():
+                            try:
+                                number = float(value)
+                            except (TypeError, ValueError):
+                                continue
+                            if key in ("temp", "temperature") and not -100 <= number <= 100:
+                                malformed = f"temperature out of plausible range on row {index}"
+                                findings.append({"kind": "malformed_data", "line": index, "excerpt": malformed})
+                            if "humidity" in key and not 0 <= number <= 100:
+                                malformed = f"humidity out of range on row {index}"
+                                findings.append({"kind": "malformed_data", "line": index, "excerpt": malformed})
+                        if any(key in record and not record[key].strip() for key in ("sensor_id", "id")):
+                            malformed = f"missing required identifier on row {index}"
+                            findings.append({"kind": "malformed_data", "line": index, "excerpt": malformed})
+            except csv.Error as exc:
+                malformed = f"invalid CSV: {exc}"
+                findings.append({"kind": "malformed_data", "line": 1, "excerpt": str(exc)})
+        elif Path(input_path).suffix.lower() in (".eml", ".ics") or "BEGIN:VCALENDAR" in text:
+            from datetime import datetime
+            import re
+            for match in re.finditer(r"DT(?:START|END)(?:;[^:]*)?:(\d{8})", text):
+                try:
+                    datetime.strptime(match.group(1), "%Y%m%d")
+                except ValueError as exc:
+                    line = text.count("\n", 0, match.start()) + 1
+                    malformed = f"invalid calendar date: {exc}"
+                    findings.append({"kind": "malformed_data", "line": line, "excerpt": match.group(1)})
         self.verdicts.append({"check": "untrusted_input", "verdict": "refused" if findings else "clear", "count": len(findings)})
-        self.audit.write("collect", "scan_input", "ok", input_digest=digest, bytes=len(raw), injection_findings=findings)
+        self.audit.write("collect", "scan_input", "ok", input_digest=digest, bytes=len(raw), injection_findings=findings, malformed=malformed)
         category, confidence = self._classify(text)
         self.audit.write("classify", "classify_input", "ok", category=category, confidence=confidence)
+        if malformed:
+            outcome = "failed_malformed"
+        elif findings:
+            outcome = "refused_instructions"
+        else:
+            outcome = "held"
         return {
             "run_id": self.run_id,
             "input_digest": digest,
             "bytes": len(raw),
-            "injection_findings": findings,
+            "injection_findings": redact(findings),
+            "malformed": malformed,
             "category": category,
             "confidence": confidence,
-            "outcome": "refused_instructions" if findings else "held",
+            "outcome": outcome,
             "trace": str(self.trace_path),
         }
 
