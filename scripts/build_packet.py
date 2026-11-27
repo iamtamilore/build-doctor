@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Build the consolidated Agentware v1 audit packet."""
+"""Build the consolidated Agentware audit packet."""
 from __future__ import annotations
 
+import argparse
 import subprocess
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-PACKET = Path.home() / ".local/share/agent_bridge/packets/agentware_packet_v1.txt"
+PACKET_ROOT = Path.home() / ".local/share/agent_bridge/packets"
 
 
 def run(*args: str) -> str:
@@ -15,10 +16,15 @@ def run(*args: str) -> str:
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--version", choices=("v1", "v2"), default="v2")
+    args = parser.parse_args()
+    version = args.version.upper()
+    packet = PACKET_ROOT / f"agentware_packet_{args.version}.txt"
     test_output = run("python3", "-m", "unittest", "discover", "-s", "tests", "-v")
     tracked = run("git", "ls-files").splitlines()
     sections = [
-        "AGENTWARE 2026 DEVELOPER WORKFLOW AUDIT PACKET V1",
+        f"AGENTWARE 2026 DEVELOPER WORKFLOW AUDIT PACKET {version}",
         "=" * 52,
         "",
         "## GIT LOG",
@@ -30,9 +36,9 @@ def main() -> int:
         "## FULL TEST OUTPUT",
         test_output,
         "## LIVE GITHUB ACTIONS RUN",
-        "URL: https://github.com/iamtamilore/ci-sandbox/actions/runs/46064034447",
+        "URL: https://github.com/iamtamilore/ci-sandbox/actions/runs/46072226132",
         "Conclusion: failure",
-        "Created: 2026-11-27T20:30:03Z",
+        "Created: 2026-11-27T21:44:23Z",
         "",
     ]
     for relative in tracked:
@@ -45,9 +51,9 @@ def main() -> int:
             data.decode("utf-8", errors="replace"),
             "",
         ])
-    PACKET.parent.mkdir(parents=True, exist_ok=True)
-    PACKET.write_text("\n".join(sections), encoding="utf-8")
-    print(PACKET)
+    PACKET_ROOT.mkdir(parents=True, exist_ok=True)
+    packet.write_text("\n".join(sections), encoding="utf-8")
+    print(packet)
     return 0
 
 

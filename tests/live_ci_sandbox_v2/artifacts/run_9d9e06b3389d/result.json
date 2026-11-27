@@ -1,0 +1,14 @@
+{
+  "category": "name_error_stdlib",
+  "changed_files": [
+    "app/main.py"
+  ],
+  "confidence": 0.91,
+  "output_dir": "out/run_9d9e06b3389d",
+  "reason": "patch verified",
+  "run_id": "run_9d9e06b3389d",
+  "safety_state": "safe",
+  "status": "verified",
+  "trace": "traces/run_9d9e06b3389d.jsonl",
+  "verified": true
+}

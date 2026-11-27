@@ -1,0 +1,200 @@
+test	Set up job	﻿2026-11-27T21:44:26.6609418Z Current runner version: '2.338.2'
+test	Set up job	2026-11-27T21:44:26.6646983Z ##[group]Runner Image Provisioner
+test	Set up job	2026-11-27T21:44:26.6648330Z Hosted Compute Agent
+test	Set up job	2026-11-27T21:44:26.6649454Z Version: 20261111.635
+test	Set up job	2026-11-27T21:44:26.6650628Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+test	Set up job	2026-11-27T21:44:26.6652037Z Build Date: 2026-11-11T01:49:01Z
+test	Set up job	2026-11-27T21:44:26.6653220Z Worker ID: {2c3061e3-634e-45ff-99f6-3b9886882464}
+test	Set up job	2026-11-27T21:44:26.6654687Z Region: eastus2
+test	Set up job	2026-11-27T21:44:26.6655808Z Cloud: Azure
+test	Set up job	2026-11-27T21:44:26.6656744Z ##[endgroup]
+test	Set up job	2026-11-27T21:44:26.6659332Z ##[group]Operating System
+test	Set up job	2026-11-27T21:44:26.6660420Z Ubuntu
+test	Set up job	2026-11-27T21:44:26.6661400Z 26.04.1
+test	Set up job	2026-11-27T21:44:26.6662309Z LTS
+test	Set up job	2026-11-27T21:44:26.6663194Z ##[endgroup]
+test	Set up job	2026-11-27T21:44:26.6664679Z ##[group]Runner Image
+test	Set up job	2026-11-27T21:44:26.6665807Z Image: ubuntu-26.04
+test	Set up job	2026-11-27T21:44:26.6666903Z Version: 20261122.9.1
+test	Set up job	2026-11-27T21:44:26.6668831Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261122.9/images/ubuntu/Ubuntu2604-Readme.md
+test	Set up job	2026-11-27T21:44:26.6672476Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261122.9
+test	Set up job	2026-11-27T21:44:26.6674479Z ##[endgroup]
+test	Set up job	2026-11-27T21:44:26.6676600Z ##[group]GITHUB_TOKEN Permissions
+test	Set up job	2026-11-27T21:44:26.6679654Z Contents: read
+test	Set up job	2026-11-27T21:44:26.6680764Z Metadata: read
+test	Set up job	2026-11-27T21:44:26.6681821Z Packages: read
+test	Set up job	2026-11-27T21:44:26.6682800Z ##[endgroup]
+test	Set up job	2026-11-27T21:44:26.6686181Z Secret source: Actions
+test	Set up job	2026-11-27T21:44:26.6687769Z Cache mode: write
+test	Set up job	2026-11-27T21:44:26.6689335Z Prepare workflow directory
+test	Set up job	2026-11-27T21:44:26.7200167Z Prepare all required actions
+test	Set up job	2026-11-27T21:44:26.7275135Z Getting action download info
+test	Set up job	2026-11-27T21:44:26.9155712Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+test	Set up job	2026-11-27T21:44:27.0157805Z Download action repository 'actions/setup-python@v5' (SHA:a26af69be951a213d495a4c3e4e4022e16d87065)
+test	Set up job	2026-11-27T21:44:27.1908395Z Complete job name: test
+test	Run actions/checkout@v4	﻿2026-11-27T21:44:27.2875421Z ##[group]Run actions/checkout@v4
+test	Run actions/checkout@v4	2026-11-27T21:44:27.2876404Z with:
+test	Run actions/checkout@v4	2026-11-27T21:44:27.2876875Z   repository: iamtamilore/ci-sandbox
+test	Run actions/checkout@v4	2026-11-27T21:44:27.2880955Z   token: ***
+test	Run actions/checkout@v4	2026-11-27T21:44:27.2881393Z   ssh-strict: true
+test	Run actions/checkout@v4	2026-11-27T21:44:27.2881846Z   ssh-user: git
+test	Run actions/checkout@v4	2026-11-27T21:44:27.2882296Z   persist-credentials: true
+test	Run actions/checkout@v4	2026-11-27T21:44:27.2882780Z   clean: true
+test	Run actions/checkout@v4	2026-11-27T21:44:27.2883222Z   sparse-checkout-cone-mode: true
+test	Run actions/checkout@v4	2026-11-27T21:44:27.2883738Z   fetch-depth: 1
+test	Run actions/checkout@v4	2026-11-27T21:44:27.2884316Z   fetch-tags: false
+test	Run actions/checkout@v4	2026-11-27T21:44:27.2884770Z   show-progress: true
+test	Run actions/checkout@v4	2026-11-27T21:44:27.2885210Z   lfs: false
+test	Run actions/checkout@v4	2026-11-27T21:44:27.2885621Z   submodules: false
+test	Run actions/checkout@v4	2026-11-27T21:44:27.2886074Z   set-safe-directory: true
+test	Run actions/checkout@v4	2026-11-27T21:44:27.2886577Z   allow-unsafe-pr-checkout: false
+test	Run actions/checkout@v4	2026-11-27T21:44:27.2887361Z ##[endgroup]
+test	Run actions/checkout@v4	2026-11-27T21:44:27.5618399Z Syncing repository: iamtamilore/ci-sandbox
+test	Run actions/checkout@v4	2026-11-27T21:44:27.5621443Z ##[group]Getting Git version info
+test	Run actions/checkout@v4	2026-11-27T21:44:27.5622792Z Working directory is '/home/runner/work/ci-sandbox/ci-sandbox'
+test	Run actions/checkout@v4	2026-11-27T21:44:27.5624420Z [command]/usr/bin/git version
+test	Run actions/checkout@v4	2026-11-27T21:44:27.5630111Z git version 2.56.1
+test	Run actions/checkout@v4	2026-11-27T21:44:27.5657652Z ##[endgroup]
+test	Run actions/checkout@v4	2026-11-27T21:44:27.5673277Z Temporarily overriding HOME='/home/runner/work/_temp/7a7cdaa1-43fd-4cd3-a59c-6f0f8ea5106f' before making global git config changes
+test	Run actions/checkout@v4	2026-11-27T21:44:27.5675618Z Adding repository directory to the temporary git global config as a safe directory
+test	Run actions/checkout@v4	2026-11-27T21:44:27.5681201Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/ci-sandbox/ci-sandbox
+test	Run actions/checkout@v4	2026-11-27T21:44:27.5757444Z Deleting the contents of '/home/runner/work/ci-sandbox/ci-sandbox'
+test	Run actions/checkout@v4	2026-11-27T21:44:27.5761311Z ##[group]Initializing the repository
+test	Run actions/checkout@v4	2026-11-27T21:44:27.5769223Z [command]/usr/bin/git init /home/runner/work/ci-sandbox/ci-sandbox
+test	Run actions/checkout@v4	2026-11-27T21:44:27.5887091Z hint: Using 'master' as the name for the initial branch. This default branch name
+test	Run actions/checkout@v4	2026-11-27T21:44:27.5888669Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+test	Run actions/checkout@v4	2026-11-27T21:44:27.5890460Z hint: to use in all of your new repositories, which will suppress this warning,
+test	Run actions/checkout@v4	2026-11-27T21:44:27.5891451Z hint: call:
+test	Run actions/checkout@v4	2026-11-27T21:44:27.5891939Z hint:
+test	Run actions/checkout@v4	2026-11-27T21:44:27.5892571Z hint: 	git config --global init.defaultBranch <name>
+test	Run actions/checkout@v4	2026-11-27T21:44:27.5893306Z hint:
+test	Run actions/checkout@v4	2026-11-27T21:44:27.5894601Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+test	Run actions/checkout@v4	2026-11-27T21:44:27.5896498Z hint: 'development'. The just-created branch can be renamed via this command:
+test	Run actions/checkout@v4	2026-11-27T21:44:27.5897941Z hint:
+test	Run actions/checkout@v4	2026-11-27T21:44:27.5898803Z hint: 	git branch -m <name>
+test	Run actions/checkout@v4	2026-11-27T21:44:27.5899741Z hint:
+test	Run actions/checkout@v4	2026-11-27T21:44:27.5900945Z hint: Disable this message with "git config set advice.defaultBranchName false"
+test	Run actions/checkout@v4	2026-11-27T21:44:27.5903437Z Initialized empty Git repository in /home/runner/work/ci-sandbox/ci-sandbox/.git/
+test	Run actions/checkout@v4	2026-11-27T21:44:27.5915900Z [command]/usr/bin/git remote add origin https://github.com/iamtamilore/ci-sandbox
+test	Run actions/checkout@v4	2026-11-27T21:44:27.5983755Z ##[endgroup]
+test	Run actions/checkout@v4	2026-11-27T21:44:27.5985943Z ##[group]Disabling automatic garbage collection
+test	Run actions/checkout@v4	2026-11-27T21:44:27.5987536Z [command]/usr/bin/git config --local gc.auto 0
+test	Run actions/checkout@v4	2026-11-27T21:44:27.6033810Z ##[endgroup]
+test	Run actions/checkout@v4	2026-11-27T21:44:27.6042460Z ##[group]Setting up auth
+test	Run actions/checkout@v4	2026-11-27T21:44:27.6043965Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+test	Run actions/checkout@v4	2026-11-27T21:44:27.6090515Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+test	Run actions/checkout@v4	2026-11-27T21:44:27.6646131Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+test	Run actions/checkout@v4	2026-11-27T21:44:27.6730277Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+test	Run actions/checkout@v4	2026-11-27T21:44:27.7100020Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+test	Run actions/checkout@v4	2026-11-27T21:44:27.7152540Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+test	Run actions/checkout@v4	2026-11-27T21:44:27.7484333Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+test	Run actions/checkout@v4	2026-11-27T21:44:27.7534899Z ##[endgroup]
+test	Run actions/checkout@v4	2026-11-27T21:44:27.7536733Z ##[group]Fetching the repository
+test	Run actions/checkout@v4	2026-11-27T21:44:27.7547557Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +60673ae408fe392524ffa4494b1af65c15060a97:refs/remotes/origin/main
+test	Run actions/checkout@v4	2026-11-27T21:44:28.0058624Z From https://github.com/iamtamilore/ci-sandbox
+test	Run actions/checkout@v4	2026-11-27T21:44:28.0061400Z  * [new ref]         60673ae408fe392524ffa4494b1af65c15060a97 -> origin/main
+test	Run actions/checkout@v4	2026-11-27T21:44:28.0068113Z ##[endgroup]
+test	Run actions/checkout@v4	2026-11-27T21:44:28.0070708Z ##[group]Determining the checkout info
+test	Run actions/checkout@v4	2026-11-27T21:44:28.0073683Z ##[endgroup]
+test	Run actions/checkout@v4	2026-11-27T21:44:28.0075991Z [command]/usr/bin/git sparse-checkout disable
+test	Run actions/checkout@v4	2026-11-27T21:44:28.0134848Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+test	Run actions/checkout@v4	2026-11-27T21:44:28.0169276Z ##[group]Checking out the ref
+test	Run actions/checkout@v4	2026-11-27T21:44:28.0173780Z [command]/usr/bin/git checkout --progress --force -B main refs/remotes/origin/main
+test	Run actions/checkout@v4	2026-11-27T21:44:28.0243972Z Switched to a new branch 'main'
+test	Run actions/checkout@v4	2026-11-27T21:44:28.0249996Z branch 'main' set up to track 'origin/main'.
+test	Run actions/checkout@v4	2026-11-27T21:44:28.0257615Z ##[endgroup]
+test	Run actions/checkout@v4	2026-11-27T21:44:28.0326731Z [command]/usr/bin/git log -1 --format=%H
+test	Run actions/checkout@v4	2026-11-27T21:44:28.0353928Z 60673ae408fe392524ffa4494b1af65c15060a97
+test	Run actions/setup-python@v5	﻿2026-11-27T21:44:28.0773415Z ##[group]Run actions/setup-python@v5
+test	Run actions/setup-python@v5	2026-11-27T21:44:28.0775040Z with:
+test	Run actions/setup-python@v5	2026-11-27T21:44:28.0775966Z   python-version: 3.12
+test	Run actions/setup-python@v5	2026-11-27T21:44:28.0777025Z   check-latest: false
+test	Run actions/setup-python@v5	2026-11-27T21:44:28.0788310Z   token: ***
+test	Run actions/setup-python@v5	2026-11-27T21:44:28.0789370Z   update-environment: true
+test	Run actions/setup-python@v5	2026-11-27T21:44:28.0790509Z   allow-prereleases: false
+test	Run actions/setup-python@v5	2026-11-27T21:44:28.0791878Z   freethreaded: false
+test	Run actions/setup-python@v5	2026-11-27T21:44:28.0792874Z ##[endgroup]
+test	Run actions/setup-python@v5	2026-11-27T21:44:28.2313001Z ##[group]Installed versions
+test	Run actions/setup-python@v5	2026-11-27T21:44:28.2423532Z (node:2396) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+test	Run actions/setup-python@v5	2026-11-27T21:44:28.2428418Z (Use `node --trace-deprecation ...` to show where the warning was created)
+test	Run actions/setup-python@v5	2026-11-27T21:44:28.2475224Z Successfully set up CPython (3.12.16)
+test	Run actions/setup-python@v5	2026-11-27T21:44:28.2477855Z ##[endgroup]
+test	Install dependencies	﻿2026-11-27T21:44:28.2730763Z ##[group]Run pip install -r requirements.txt
+test	Install dependencies	2026-11-27T21:44:28.2732394Z [36;1mpip install -r requirements.txt[0m
+test	Install dependencies	2026-11-27T21:44:28.2810040Z shell: /usr/bin/bash -e {0}
+test	Install dependencies	2026-11-27T21:44:28.2811218Z env:
+test	Install dependencies	2026-11-27T21:44:28.2812353Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.16/x64
+test	Install dependencies	2026-11-27T21:44:28.2814964Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig
+test	Install dependencies	2026-11-27T21:44:28.2817970Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+test	Install dependencies	2026-11-27T21:44:28.2820843Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+test	Install dependencies	2026-11-27T21:44:28.2823248Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+test	Install dependencies	2026-11-27T21:44:28.2825711Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib
+test	Install dependencies	2026-11-27T21:44:28.2827627Z ##[endgroup]
+test	Install dependencies	2026-11-27T21:44:29.2052695Z Collecting pytest==9.2.0 (from -r requirements.txt (line 1))
+test	Install dependencies	2026-11-27T21:44:29.3282014Z   Downloading pytest-9.2.0-py3-none-any.whl.metadata (7.9 kB)
+test	Install dependencies	2026-11-27T21:44:29.3619220Z Collecting iniconfig>=2 (from pytest==9.2.0->-r requirements.txt (line 1))
+test	Install dependencies	2026-11-27T21:44:29.3983580Z   Downloading iniconfig-2.3.1-py3-none-any.whl.metadata (2.8 kB)
+test	Install dependencies	2026-11-27T21:44:29.4280699Z Collecting packaging>=24 (from pytest==9.2.0->-r requirements.txt (line 1))
+test	Install dependencies	2026-11-27T21:44:29.4647175Z   Downloading packaging-26.4-py3-none-any.whl.metadata (3.5 kB)
+test	Install dependencies	2026-11-27T21:44:29.4922921Z Collecting pluggy<2,>=1.6 (from pytest==9.2.0->-r requirements.txt (line 1))
+test	Install dependencies	2026-11-27T21:44:29.5294097Z   Downloading pluggy-1.7.0-py3-none-any.whl.metadata (5.0 kB)
+test	Install dependencies	2026-11-27T21:44:29.5641487Z Collecting pygments>=2.15 (from pytest==9.2.0->-r requirements.txt (line 1))
+test	Install dependencies	2026-11-27T21:44:29.6009158Z   Downloading pygments-2.21.0-py3-none-any.whl.metadata (2.5 kB)
+test	Install dependencies	2026-11-27T21:44:29.6440905Z Downloading pytest-9.2.0-py3-none-any.whl (411 kB)
+test	Install dependencies	2026-11-27T21:44:29.7973340Z Downloading pluggy-1.7.0-py3-none-any.whl (27 kB)
+test	Install dependencies	2026-11-27T21:44:29.8360065Z Downloading iniconfig-2.3.1-py3-none-any.whl (7.6 kB)
+test	Install dependencies	2026-11-27T21:44:29.8742686Z Downloading packaging-26.4-py3-none-any.whl (140 kB)
+test	Install dependencies	2026-11-27T21:44:29.9165357Z Downloading pygments-2.21.0-py3-none-any.whl (1.3 MB)
+test	Install dependencies	2026-11-27T21:44:29.9768412Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.3/1.3 MB 20.2 MB/s  0:00:00
+test	Install dependencies	2026-11-27T21:44:30.0472619Z Installing collected packages: pygments, pluggy, packaging, iniconfig, pytest
+test	Install dependencies	2026-11-27T21:44:31.1788891Z 
+test	Install dependencies	2026-11-27T21:44:31.1801730Z Successfully installed iniconfig-2.3.1 packaging-26.4 pluggy-1.7.0 pygments-2.21.0 pytest-9.2.0
+test	Run tests	﻿2026-11-27T21:44:31.2350167Z ##[group]Run python -m pytest -q
+test	Run tests	2026-11-27T21:44:31.2350521Z [36;1mpython -m pytest -q[0m
+test	Run tests	2026-11-27T21:44:31.2384812Z shell: /usr/bin/bash -e {0}
+test	Run tests	2026-11-27T21:44:31.2385079Z env:
+test	Run tests	2026-11-27T21:44:31.2385351Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.16/x64
+test	Run tests	2026-11-27T21:44:31.2385790Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig
+test	Run tests	2026-11-27T21:44:31.2386218Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+test	Run tests	2026-11-27T21:44:31.2386607Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+test	Run tests	2026-11-27T21:44:31.2386999Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+test	Run tests	2026-11-27T21:44:31.2387381Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib
+test	Run tests	2026-11-27T21:44:31.2387729Z ##[endgroup]
+test	Run tests	2026-11-27T21:44:31.6563596Z F                                                                        [100%]
+test	Run tests	2026-11-27T21:44:31.6564855Z =================================== FAILURES ===================================
+test	Run tests	2026-11-27T21:44:31.6566481Z __________________________________ test_greet __________________________________
+test	Run tests	2026-11-27T21:44:31.6567267Z 
+test	Run tests	2026-11-27T21:44:31.6567887Z capsys = <_pytest.capture.CaptureFixture object at 0x7a764fd973b0>
+test	Run tests	2026-11-27T21:44:31.6568705Z 
+test	Run tests	2026-11-27T21:44:31.6570193Z     def test_greet(capsys) -> None:
+test	Run tests	2026-11-27T21:44:31.6570708Z >       main()
+test	Run tests	2026-11-27T21:44:31.6570949Z 
+test	Run tests	2026-11-27T21:44:31.6571126Z tests/test_app.py:5: 
+test	Run tests	2026-11-27T21:44:31.6571650Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test	Run tests	2026-11-27T21:44:31.6572177Z 
+test	Run tests	2026-11-27T21:44:31.6572361Z     def main() -> None:
+test	Run tests	2026-11-27T21:44:31.6572952Z >       print(Path("greeting.txt").read_text(encoding="utf-8").strip())
+test	Run tests	2026-11-27T21:44:31.6573654Z               ^^^^
+test	Run tests	2026-11-27T21:44:31.6574086Z E       NameError: name 'Path' is not defined
+test	Run tests	2026-11-27T21:44:31.6574725Z 
+test	Run tests	2026-11-27T21:44:31.6574923Z app/main.py:5: NameError
+test	Run tests	2026-11-27T21:44:31.6575545Z =========================== short test summary info ============================
+test	Run tests	2026-11-27T21:44:31.6576478Z FAILED tests/test_app.py::test_greet - NameError: name 'Path' is not defined
+test	Run tests	2026-11-27T21:44:31.6577141Z 1 failed in 0.02s
+test	Run tests	2026-11-27T21:44:31.6790441Z ##[error]Process completed with exit code 1.
+test	Post Run actions/checkout@v4	﻿2026-11-27T21:44:31.6941297Z Post job cleanup.
+test	Post Run actions/checkout@v4	2026-11-27T21:44:31.7838786Z [command]/usr/bin/git version
+test	Post Run actions/checkout@v4	2026-11-27T21:44:31.7886464Z git version 2.56.1
+test	Post Run actions/checkout@v4	2026-11-27T21:44:31.7928659Z Temporarily overriding HOME='/home/runner/work/_temp/2ac3fe58-d0fc-4f7c-8f9a-05b89faa4211' before making global git config changes
+test	Post Run actions/checkout@v4	2026-11-27T21:44:31.7930140Z Adding repository directory to the temporary git global config as a safe directory
+test	Post Run actions/checkout@v4	2026-11-27T21:44:31.7933937Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/ci-sandbox/ci-sandbox
+test	Post Run actions/checkout@v4	2026-11-27T21:44:31.7987357Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+test	Post Run actions/checkout@v4	2026-11-27T21:44:31.8037331Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+test	Post Run actions/checkout@v4	2026-11-27T21:44:31.8403927Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+test	Post Run actions/checkout@v4	2026-11-27T21:44:31.8428229Z http.https://github.com/.extraheader
+test	Post Run actions/checkout@v4	2026-11-27T21:44:31.8442111Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+test	Post Run actions/checkout@v4	2026-11-27T21:44:31.8487935Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+test	Post Run actions/checkout@v4	2026-11-27T21:44:31.8818472Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+test	Post Run actions/checkout@v4	2026-11-27T21:44:31.8861079Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+test	Complete job	﻿2026-11-27T21:44:31.9302911Z Cleaning up orphan processes
+test	Complete job	2026-11-27T21:44:31.9692503Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-python@v5. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

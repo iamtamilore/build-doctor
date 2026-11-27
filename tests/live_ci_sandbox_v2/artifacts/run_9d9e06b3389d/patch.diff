@@ -1,0 +1,8 @@
+--- a/app/main.py
++++ b/app/main.py
+@@ -1,4 +1,5 @@
+ """A tiny application with a realistic missing standard-library import."""
++from pathlib import Path
+ 
+ 
+ def main() -> None:
