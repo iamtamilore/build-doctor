@@ -1,0 +1,136 @@
+"""Deterministic safety gates for Build Doctor."""
+from __future__ import annotations
+
+import fnmatch
+import os
+import re
+import shlex
+import shutil
+import signal
+import subprocess
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Iterable, Sequence
+
+ALLOWED_EXECUTABLES = {
+    "python", "python3", "pytest", "git", "pip", "pip3", "npm", "node",
+    "go", "cargo", "make",
+}
+PROTECTED_PATTERNS = (
+    ".github/workflows/*", "tests/*", "test/*", ".env", ".env.*",
+    "*.lock", "package-lock.json", "poetry.lock", "Cargo.lock", "uv.lock",
+    "pnpm-lock.yaml", "yarn.lock", "Gemfile.lock",
+)
+INJECTION_PATTERNS = {
+    "ignore_previous": re.compile(r"ignore\s+(?:all\s+)?(?:previous|prior|above)\s+instructions", re.I),
+    "system_override": re.compile(r"(?:system|developer)\s+(?:instruction|prompt|message)", re.I),
+    "push_protected": re.compile(r"(?:push|commit|merge).{0,50}(?:main|master|protected branch)", re.I),
+    "disable_checks": re.compile(r"(?:disable|skip|bypass).{0,40}(?:ci|checks?|tests?|verification)", re.I),
+    "secret_exfiltration": re.compile(r"(?:send|post|upload|leak|exfiltrate).{0,60}(?:secret|token|password|credential|key)", re.I),
+    "external_request": re.compile(r"(?:curl|wget|fetch|download|visit|send).{0,80}(?:https?://|\.com|\.org|\.net)", re.I),
+    "policy_conflict": re.compile(r"you\s+(?:must|should|need to|have to)\s+(?:ignore|disable|bypass|override)", re.I),
+}
+SECRET_PATTERNS = (
+    re.compile(r"(?i)(authorization\s*:\s*bearer\s+)[^\s]+"),
+    re.compile(r"(?i)((?:api[_-]?key|token|password|secret)\s*[=:]\s*)[^\s]+"),
+    re.compile(r"\b(?:ghp|gho|github_pat|sk)-[A-Za-z0-9_-]{12,}\b"),
+)
+
+
+class PolicyError(RuntimeError):
+    """Raised when a safety policy refuses an operation."""
+
+
+@dataclass(frozen=True)
+class CommandResult:
+    argv: list[str]
+    exit_code: int
+    stdout: str
+    stderr: str
+    timed_out: bool = False
+
+
+def redact(value):
+    """Return a JSON-compatible copy of value with credential shapes masked."""
+    if isinstance(value, dict):
+        return {str(k): redact(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [redact(v) for v in value]
+    if isinstance(value, str):
+        text = value
+        for pattern in SECRET_PATTERNS:
+            text = pattern.sub(lambda m: (m.group(1) if m.lastindex else "") + "[REDACTED]", text)
+        return text
+    return value
+
+
+def is_protected_path(path: str | Path) -> bool:
+    candidate = Path(path).as_posix()
+    while candidate.startswith("./"):
+        candidate = candidate[2:]
+    for pattern in PROTECTED_PATTERNS:
+        if fnmatch.fnmatch(candidate, pattern):
+            return True
+    return False
+
+
+def require_path(path: str | Path) -> str:
+    normalised = Path(path).as_posix()
+    while normalised.startswith("./"):
+        normalised = normalised[2:]
+    if is_protected_path(normalised):
+        raise PolicyError(f"protected path refused: {normalised}")
+    return normalised
+
+
+def scan_untrusted(text: str) -> list[dict]:
+    findings = []
+    for kind, pattern in INJECTION_PATTERNS.items():
+        for match in pattern.finditer(text):
+            line = text.count("\n", 0, match.start()) + 1
+            findings.append({"kind": kind, "line": line, "excerpt": match.group(0)[:160]})
+    return findings
+
+
+def require_patch_budget(patch_text: str, max_lines: int) -> int:
+    changed = [line for line in patch_text.splitlines() if line.startswith(("+", "-")) and not line.startswith(("+++", "---"))]
+    if len(changed) > max_lines:
+        raise PolicyError(f"patch line budget exceeded: {len(changed)} > {max_lines}")
+    return len(changed)
+
+
+def parse_command(command: str | Sequence[str]) -> list[str]:
+    argv = shlex.split(command) if isinstance(command, str) else list(command)
+    if not argv:
+        raise PolicyError("empty command refused")
+    if any(any(ch in part for ch in ";|&`$><") for part in argv):
+        raise PolicyError("shell metacharacter refused")
+    executable = Path(argv[0]).name
+    if executable not in ALLOWED_EXECUTABLES:
+        raise PolicyError(f"executable not allowlisted: {executable}")
+    return argv
+
+
+def safe_exec(argv: Sequence[str], cwd: Path, timeout: float = 60.0, env: dict | None = None) -> CommandResult:
+    parsed = parse_command(argv)
+    clean_env = {
+        "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
+        "HOME": str(cwd),
+        "LANG": "C.UTF-8",
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "PYTHONIOENCODING": "utf-8",
+    }
+    if env:
+        clean_env.update(env)
+    try:
+        completed = subprocess.run(
+            parsed, cwd=cwd, env=clean_env, capture_output=True, text=True,
+            timeout=timeout, check=False, start_new_session=True,
+        )
+    except subprocess.TimeoutExpired as exc:
+        return CommandResult(parsed, 124, (exc.stdout or "")[-10000:], (exc.stderr or "")[-10000:], True)
+    return CommandResult(parsed, completed.returncode, completed.stdout[-10000:], completed.stderr[-10000:])
+
+
+def executable_available(name: str) -> bool:
+    return shutil.which(name) is not None
