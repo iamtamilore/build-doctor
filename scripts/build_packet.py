@@ -10,7 +10,8 @@ PACKET = Path.home() / ".local/share/agent_bridge/packets/agentware_packet_v1.tx
 
 
 def run(*args: str) -> str:
-    return subprocess.run(args, cwd=REPO_ROOT, text=True, capture_output=True, check=True).stdout
+    completed = subprocess.run(args, cwd=REPO_ROOT, text=True, capture_output=True, check=True)
+    return completed.stdout + completed.stderr
 
 
 def main() -> int:
