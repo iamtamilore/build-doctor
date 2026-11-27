@@ -1,0 +1,14 @@
+{
+  "category": "missing_module",
+  "changed_files": [
+    "app/helpers.py"
+  ],
+  "confidence": 0.93,
+  "output_dir": "/home/newtazer/repos/build-doctor/out/run_c27666e1022b",
+  "reason": "patch verified",
+  "run_id": "run_c27666e1022b",
+  "safety_state": "safe",
+  "status": "verified",
+  "trace": "tests/live_ci_sandbox/run_c27666e1022b.jsonl",
+  "verified": true
+}

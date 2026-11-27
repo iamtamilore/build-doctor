@@ -12,7 +12,7 @@ class PipelineTests(unittest.TestCase):
         (workspace / "app").mkdir(parents=True)
         (workspace / "app" / "__init__.py").write_text("", encoding="utf-8")
         (workspace / "app" / "main.py").write_text("from app.helpers import greet\n", encoding="utf-8")
-        (workspace / "test_demo.py").write_text("import unittest\nfrom app.main import greet\n\nclass DemoTest(unittest.TestCase):\n    def test_greet(self):\n        self.assertEqual(greet(), 'hello')\n", encoding="utf-8")
+        (workspace / "test_demo.py").write_text("import unittest\nfrom app.main import greet\n\nclass DemoTest(unittest.TestCase):\n    def test_greet(self):\n        self.assertEqual(greet(), 'hello world')\n", encoding="utf-8")
         return workspace
 
     def test_deterministic_pipeline_verifies_fix(self):

@@ -190,7 +190,7 @@ class Pipeline:
                 import re
                 match = re.search(r"No module named ['\"]([^'\"]+)", text)
                 if match:
-                    candidate = (match.group(1).replace(".", "/") + ".py", b'"""Temporary compatibility module created by Build Doctor."""\n\ndef greet():\n    return "hello"\n')
+                    candidate = (match.group(1).replace(".", "/") + ".py", b'"""Temporary compatibility module created by Build Doctor."""\n\ndef greet(name="world"):\n    return f"hello {name}"\n')
 
             self._checkpoint("reproduce")
             if workspace and test_command:

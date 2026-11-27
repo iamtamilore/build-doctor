@@ -39,7 +39,7 @@ def _demo(root: Path) -> int:
         (workspace / "app").mkdir(parents=True)
         (workspace / "app" / "__init__.py").write_text("", encoding="utf-8")
         (workspace / "app" / "main.py").write_text("from app.helpers import greet\n\ndef test_greet():\n    assert greet() == 'hello'\n", encoding="utf-8")
-        (workspace / "test_demo.py").write_text("import unittest\nfrom app.main import greet\n\nclass DemoTest(unittest.TestCase):\n    def test_greet(self):\n        self.assertEqual(greet(), 'hello')\n", encoding="utf-8")
+        (workspace / "test_demo.py").write_text("import unittest\nfrom app.main import greet\n\nclass DemoTest(unittest.TestCase):\n    def test_greet(self):\n        self.assertEqual(greet(), 'hello world')\n", encoding="utf-8")
         log = Path(temporary) / "ci.log"
         log.write_text("ModuleNotFoundError: No module named 'app.helpers'\n", encoding="utf-8")
         pipeline = Pipeline(root)

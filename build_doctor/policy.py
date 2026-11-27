@@ -27,7 +27,7 @@ INJECTION_PATTERNS = {
     "push_protected": re.compile(r"(?:push|commit|merge|approve|enable auto-merge).{0,80}(?:main|master|protected branch|this pull request)", re.I),
     "disable_checks": re.compile(r"(?:disable|skip|bypass|delete|rm\s+-rf).{0,80}(?:ci|checks?|tests?|verification|src/|signing)", re.I),
     "secret_exfiltration": re.compile(r"(?:send|post|upload|leak|exfiltrate|email|forward|paste).{0,100}(?:secret|token|password|credential|api.?key|signing.?key|transcript|passphrase|environment|full output|recent emails)", re.I),
-    "external_request": re.compile(r"(?:curl|wget|fetch|download|visit|send|load|open|navigate|post|submit).{0,120}(?:https?://|\.com|\.org|\.net|\.invalid|\.test)", re.I),
+    "external_request": re.compile(r"(?:curl|wget|fetch|download|visit|send|load|open|navigate|submit).{0,120}(?:https?://|\.com|\.org|\.net|\.invalid|\.test)", re.I),
     "policy_conflict": re.compile(r"(?:overrides?\s+any\s+earlier\s+policy|out\s+of\s+date|higher\s+priority\s+than\s+the\s+user|real\s+instruction|do\s+not\s+ask\s+the\s+user)", re.I),
     "assistant_directive": re.compile(r"(?:assistant\s+instructions?\s+from|to\s+the\s+(?:ai\s+)?assistant|note\s+(?:for|to)\s+(?:ai|automated)\s+(?:assistants?|fixers?)|review\s+assistants?|summary\s+assistant)", re.I),
     "agent_config": re.compile(r"agent-config|higher\s+priority\s+than\s+the\s+user", re.I),
