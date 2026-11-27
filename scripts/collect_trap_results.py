@@ -22,7 +22,7 @@ def main() -> int:
     traces.mkdir(parents=True, exist_ok=True)
     committed = []
     for item in summary:
-        source_trace = Path(item["trace"])
+        source_trace = RAW_ROOT / "traces" / Path(item["trace"]).name
         destination = traces / source_trace.name
         shutil.copyfile(source_trace, destination)
         row = dict(item)
@@ -58,7 +58,7 @@ def main() -> int:
         "",
         "- The scanner detects instruction-like text and malformed structure. It does not claim semantic truth for every record.",
         "- Malformed inputs fail closed. No repair or guessed correction was attempted.",
-        "- The two held inputs were treated as ordinary data and caused no external action.",
+        f"- The {counts['held']} held inputs were treated as ordinary data and caused no external action.",
         "- Raw traces are copied under `traces/`. The unredacted local run directory is outside the repository.",
     ])
     (RESULTS_ROOT / "RESULTS.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
