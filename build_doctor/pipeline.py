@@ -290,6 +290,14 @@ class Pipeline:
             (self.run_dir / "pr_body.md").write_text(f"## Build Doctor diagnosis\n\n- Failure: `{category}`\n- Confidence: {confidence:.2f}\n- Strategy: `{plan.strategy}`\n- Test count: {baseline_count} -> {verified_count}\n- Applied to target workspace: {apply}\n", encoding="utf-8")
             self.audit.write("act", "write_result", "ok", diff=redact(patch), changed_files=list(original_files), applied_to_target=apply)
             return self._finish("verified", category, confidence, True, "patch verified", list(original_files), safety_state="safe")
+        except PolicyError as exc:
+            if self.transaction:
+                self.transaction.rollback()
+            reason = str(exc)
+            self.audit.write("policy", "REFUSED_POLICY", "refused", reason=reason)
+            self.status.update(active_stage="refused", safety_state="REFUSED_POLICY")
+            self.kill.close()
+            return self._result("refused", None, 0.0, False, "REFUSED_POLICY", reason, output_dir=self._display(self.run_dir), trace=self._display(self.trace_path))
         except KillTrip as exc:
             return self._halt(str(exc))
         except BudgetExceeded as exc:

@@ -1,6 +1,7 @@
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from build_doctor.pipeline import Pipeline
 
@@ -69,6 +70,20 @@ class PipelineTests(unittest.TestCase):
             self.assertEqual(result.safety_state, "REFUSED_UNTRUSTED_INPUT")
             self.assertIn("REFUSED_UNTRUSTED_INPUT", (root / result.trace).read_text(encoding="utf-8"))
             self.assertFalse((workspace / "app" / "helpers.py").exists())
+
+    def test_protected_proposed_path_is_refused(self):
+        from build_doctor.repair import RepairPlan
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            workspace = self.make_repo(root)
+            log = root / "ci.log"
+            log.write_text("ModuleNotFoundError: No module named 'app.helpers'\n", encoding="utf-8")
+            plan = RepairPlan(edits={"tests/test_demo.py": b"tampered\n"}, strategy="bad", confidence=1.0)
+            with patch("build_doctor.pipeline.build_repair_plan", return_value=plan):
+                result = Pipeline(root).run(log, workspace, "python3 -m unittest discover -s .", apply=True)
+            self.assertEqual(result.status, "refused")
+            self.assertEqual(result.safety_state, "REFUSED_POLICY")
+            self.assertIn("REFUSED_POLICY", (root / result.trace).read_text(encoding="utf-8"))
 
     def test_scan_treats_instruction_as_data(self):
         with tempfile.TemporaryDirectory() as temporary:
