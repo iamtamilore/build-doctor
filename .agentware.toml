@@ -1,0 +1,39 @@
+name = "build-doctor"
+version = "1.0.0"
+description = "Deterministic, auditable first responder for failed CI"
+track = "developer-workflow"
+
+[setup]
+command = "python3 -m unittest discover -s tests -v"
+expected_minutes = 10
+dependencies = []
+
+[test]
+command = "python3 -m unittest discover -s tests -v"
+expected_minutes = 3
+
+[monitor]
+command = "python3 -m build_doctor monitor --status traces/live_status.json"
+expected_minutes = 1
+
+[kill]
+command = "python3 -m build_doctor kill"
+expected_minutes = 1
+
+[demo]
+command = "python3 -m build_doctor demo"
+expected_minutes = 2
+
+[model]
+provider = "nvidia"
+model = "nvidia/minimaxai/minimax-m3.1-flash"
+base_url = "http://127.0.0.1:8080/v1"
+paid_calls = false
+required = false
+
+[limits]
+max_steps = 40
+max_retries = 2
+max_seconds = 300
+max_cost_usd = 0.0
+max_patch_lines = 120
