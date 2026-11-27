@@ -21,7 +21,7 @@ def main() -> int:
         "=" * 52,
         "",
         "## GIT LOG",
-        run("git", "log", "--stat", "--full-iso"),
+        run("git", "log", "--stat", "--date=iso-strict"),
         "## GIT STATUS",
         run("git", "status", "--short", "--branch"),
         "## FILE TREE",
