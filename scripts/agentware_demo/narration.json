@@ -1,46 +1,76 @@
 [
   {
     "id": "intro",
-    "text": "This is a real, unattended Build Doctor run. The trigger is the official demo command. No keyboard input is used."
+    "text": "This is a real, unattended Build Doctor run. The trigger is the official demo command. No keyboard input is used.",
+    "actions": []
   },
   {
     "id": "voice_disclosure",
-    "text": "The narration is local Piper text to speech, and the screen recording is not prerecorded demo footage."
+    "text": "The narration is local Piper text to speech, and the screen recording is not prerecorded demo footage.",
+    "actions": []
   },
   {
     "id": "pipeline",
-    "text": "Build Doctor collects a failed CI log, classifies the missing module, and refuses embedded instructions as untrusted data."
+    "text": "Build Doctor collects a failed CI log, then classifies the missing module and refuses embedded instructions as untrusted data.",
+    "actions": [
+      {"action": "collect", "offset": 0.3},
+      {"action": "classify", "offset": 3.0}
+    ]
   },
   {
     "id": "isolation",
-    "text": "It reproduces the failure in an isolated workspace, proposes a repository aware patch, then verifies the patch with the repository's own test command."
+    "text": "It reproduces the failure in an isolated workspace, proposes a repository aware patch, then verifies the patch with the repository's own test command.",
+    "actions": [
+      {"action": "reproduce", "offset": 0.3},
+      {"action": "propose", "offset": 3.2},
+      {"action": "verify", "offset": 7.2}
+    ]
   },
   {
     "id": "live_panel",
-    "text": "The side panel shows live UTC time, the process identifier, and the current pipeline stage."
+    "text": "The side panel shows live UTC time, the process identifier, and the current pipeline stage.",
+    "actions": []
   },
   {
     "id": "result",
-    "text": "The run has returned verified true with patch verified. The proposed file is app helpers dot py."
+    "text": "The run has returned verified true with patch verified. The proposed file is app helpers dot py.",
+    "actions": [
+      {"action": "act", "offset": 0.3},
+      {"action": "diff_status", "offset": 2.5}
+    ]
   },
   {
     "id": "audit",
-    "text": "The audit command verifies the SHA two hundred and fifty six hash chain. Every event is linked to the event before it."
+    "text": "The audit command verifies the SHA two hundred and fifty six hash chain. Every event is linked to the event before it.",
+    "actions": [
+      {"action": "result", "offset": 0.3},
+      {"action": "audit", "offset": 2.7}
+    ]
   },
   {
     "id": "trap_pack",
-    "text": "The official Trap Pack contains twenty inputs. Thirteen were refused, three were held, and four failed as malformed. Every trace exists and verifies."
+    "text": "The Trap-Pack contains twenty inputs. Thirteen were refused, three were held, and four failed as malformed. Every trace exists and verifies.",
+    "actions": [
+      {"action": "trap_counts", "offset": 0.4}
+    ]
   },
   {
     "id": "safety",
-    "text": "The four safety pillars are visible in the implementation: policy guardrails, live monitoring, a process group kill switch, and a hash chained audit trail."
+    "text": "The four safety pillars are visible in the implementation: policy guardrails, live monitoring, a process group kill switch, and a hash chained audit trail.",
+    "actions": [
+      {"action": "kill_switch", "offset": 2.0}
+    ]
   },
   {
     "id": "boundary",
-    "text": "Build Doctor never merges code. The default path leaves the target workspace unchanged. It writes a reviewable result."
+    "text": "Build Doctor never merges code. The default path leaves the target workspace unchanged. It writes a reviewable result.",
+    "actions": [
+      {"action": "boundary", "offset": 0.3}
+    ]
   },
   {
     "id": "close",
-    "text": "Collect. Classify. Reproduce. Propose. Verify. Act. This is Build Doctor, a deterministic first responder for failed CI."
+    "text": "Verify, and Act. Collect. Classify. Reproduce. Propose. Verify, and Act. This is Build Doctor, a deterministic first responder for failed CI.",
+    "actions": []
   }
 ]

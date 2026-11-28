@@ -2,18 +2,18 @@
   "checks": {
     "audio_codec": true,
     "duration_at_least_30": true,
-    "duration_at_most_180": true,
+    "duration_at_most_105": true,
     "fps": true,
     "height": true,
     "pixel_format": true,
     "video_codec": true,
     "width": true
   },
-  "duration_seconds": 79.196009,
+  "duration_seconds": 85.933333,
   "path": "/home/newtazer/repos/build-doctor/submission/demo/build-doctor-agentware.mp4",
   "probe": {
     "format": {
-      "duration": "79.196009"
+      "duration": "85.933333"
     },
     "programs": [],
     "streams": [
