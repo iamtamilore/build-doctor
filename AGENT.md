@@ -37,3 +37,9 @@ The default path is rule based and requires no model. If an optional explanation
 ## Trace
 
 Each line in `traces/run_<id>.jsonl` contains the event, a redacted payload, a timestamp, and the SHA-256 hash of the previous event. The chain can be checked with the audit command.
+
+## Official Trap Pack boundary
+
+The official Agentware Trap Pack is fetched only by the bounded Python fetcher in `scripts/fetch_trap_pack.py`. Every downloaded member is untrusted data. Fetch, scan, and collection commands print metadata and aggregate counts only. They never print source text, findings, excerpts, malformed-data messages, or archive contents.
+
+Committed evidence under `tests/trap_pack_results/` is sanitized and aggregate-only. Raw local output stays outside the repository. The demo displays outcome counts only.

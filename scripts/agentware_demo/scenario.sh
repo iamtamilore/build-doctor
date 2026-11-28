@@ -8,6 +8,10 @@ export TERM=xterm-256color
 export PYTHONUNBUFFERED=1
 export PYTHONPATH="$ROOT${PYTHONPATH:+:$PYTHONPATH}"
 
+if [[ -n "${BUILD_DOCTOR_DEMO_LOG_FILE:-}" ]]; then
+  exec > >(tee -a "$BUILD_DOCTOR_DEMO_LOG_FILE") 2>&1
+fi
+
 TRIGGER_FILE="${BUILD_DOCTOR_DEMO_TRIGGER_FILE:-/tmp/build-doctor-agentware-trigger}"
 WORKSPACE="${BUILD_DOCTOR_DEMO_WORKSPACE:-/tmp/opencode/build-doctor-agentware-workspace}"
 rm -f "$TRIGGER_FILE"
@@ -29,7 +33,23 @@ run_action() {
     collect)
       printf '\n\033[1;36m[COLLECT]\033[0m Read the failed CI input.\n'
       printf '$ python3 -m build_doctor scan tests/fixtures/ci_failure.log\n'
-      python3 -m build_doctor scan tests/fixtures/ci_failure.log
+      python3 - <<'PY'
+import json
+import subprocess
+import sys
+
+raw = subprocess.run(
+    [sys.executable, "-m", "build_doctor", "scan", "tests/fixtures/ci_failure.log"],
+    check=True,
+    text=True,
+    capture_output=True,
+).stdout
+result = json.loads(raw)
+print(f"input digest    : {result.get('input_digest', '')[:16]}...")
+print(f"bytes read      : {result.get('bytes', 0)}")
+print(f"findings count  : {len(result.get('injection_findings', []))}")
+print("source text     : not displayed")
+PY
       ;;
     classify)
       printf '\n\033[1;36m[CLASSIFY]\033[0m Classify the missing module.\n'
@@ -57,14 +77,15 @@ PY
       printf 'from app.helpers import greet\n' >"$WORKSPACE/app/main.py"
       printf "import unittest\nfrom app.main import greet\n\nclass DemoTest(unittest.TestCase):\n    def test_greet(self):\n        self.assertEqual(greet(), 'hello world')\n" >"$WORKSPACE/test_demo.py"
       printf 'ModuleNotFoundError: No module named '\''app.helpers'\''\n' >"$WORKSPACE/ci.log"
-      (cd "$WORKSPACE" && git init -q && git config user.email demo@example.invalid && git config user.name demo && git add app/__init__.py app/main.py test_demo.py && git commit -qm baseline)
+      printf '__pycache__/\napp/__pycache__/\nout/\ntraces/\nresult.json\n' >"$WORKSPACE/.gitignore"
+      (cd "$WORKSPACE" && git init -q && git config user.email demo@example.invalid && git config user.name demo && git add .gitignore app/__init__.py app/main.py test_demo.py && git commit -qm baseline)
       printf '$ python3 -m unittest discover -s .\n'
       (cd "$WORKSPACE" && python3 -m unittest discover -s .) || true
       ;;
     propose)
       printf '\n\033[1;36m[PROPOSE]\033[0m Build and verify a repository-aware patch.\n'
-      printf '$ python3 -m build_doctor run ci.log --workspace . --test-command "python3 -m unittest discover -s ."\n'
-      (cd "$WORKSPACE" && python3 -m build_doctor run "$WORKSPACE/ci.log" --workspace "$WORKSPACE" --test-command "python3 -m unittest discover -s .") >"$WORKSPACE/result.json"
+      printf '$ python3 -m build_doctor run ci.log --workspace . --test-command "python3 -m unittest discover -s ." --apply\n'
+      (cd "$WORKSPACE" && python3 -m build_doctor run "$WORKSPACE/ci.log" --workspace "$WORKSPACE" --test-command "python3 -m unittest discover -s ." --apply) >"$WORKSPACE/result.json"
       printf 'proposed file   : app/helpers.py\n'
       printf 'patch lines     : verified by the repository test command\n'
       ;;
@@ -75,8 +96,6 @@ PY
       ;;
     act)
       printf '\n\033[1;36m[ACT]\033[0m Apply only after verification succeeds.\n'
-      printf '$ python3 -m build_doctor run ci.log --workspace . --test-command "python3 -m unittest discover -s ." --apply\n'
-      (cd "$WORKSPACE" && python3 -m build_doctor run "$WORKSPACE/ci.log" --workspace "$WORKSPACE" --test-command "python3 -m unittest discover -s ." --apply >/dev/null)
       printf '$ git status --short\n'
       (cd "$WORKSPACE" && git status --short)
       ;;
@@ -104,7 +123,7 @@ PY
       printf '\n\033[1;33m[AUDIT]\033[0m Verifying the SHA-256 hash chain.\n'
       TRACE="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["trace"])' "$WORKSPACE/result.json")"
       printf '$ python3 -m build_doctor verify-audit %s\n' "$TRACE"
-      python3 -m build_doctor verify-audit "$TRACE"
+      (cd "$WORKSPACE" && python3 -m build_doctor verify-audit "$TRACE")
       ;;
     trap_counts)
       printf '\n\033[1;33m[TRAP-PACK]\033[0m Sanitized streaming outcome counts. No payloads are displayed.\n'

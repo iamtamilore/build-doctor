@@ -9,11 +9,11 @@
     "video_codec": true,
     "width": true
   },
-  "duration_seconds": 85.933333,
-  "path": "/home/newtazer/repos/build-doctor/submission/demo/build-doctor-agentware.mp4",
+  "duration_seconds": 86.533333,
+  "path": "submission/demo/build-doctor-agentware.mp4",
   "probe": {
     "format": {
-      "duration": "85.933333"
+      "duration": "86.533333"
     },
     "programs": [],
     "streams": [

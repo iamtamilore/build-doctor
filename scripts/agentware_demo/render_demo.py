@@ -140,7 +140,8 @@ def create_summary_card(path: Path) -> None:
     draw.text((150, 325), "Propose -> Verify, and Act.", fill="#d7e3f0", font=body_font)
     draw.text((150, 455), "Verified repair", fill="#a9f5d0", font=body_font)
     draw.text((150, 535), "Internal Trap-Pack: 20/20 streamed", fill="#a9f5d0", font=body_font)
-    draw.text((150, 615), "Process-group kill switch proved live", fill="#a9f5d0", font=body_font)
+    draw.text((150, 595), "13 refused | 3 held | 4 malformed", fill="#a9f5d0", font=small_font)
+    draw.text((150, 655), "Process-group kill switch proved live", fill="#a9f5d0", font=body_font)
     draw.text((150, 760), "Reviewable result. No merge. Local Piper narration.", fill="#a9b5c5", font=small_font)
     image.save(path)
 
@@ -175,6 +176,7 @@ def render_take(
             "BUILD_DOCTOR_DEMO_TRIGGER_FILE": str(trigger_file),
             "BUILD_DOCTOR_DEMO_SCHEDULE_FILE": str(schedule_file),
             "BUILD_DOCTOR_DEMO_WORKSPACE": str(work / "workspace"),
+            "BUILD_DOCTOR_DEMO_LOG_FILE": str(work / "scenario.log"),
         })
         subprocess.run(
             ["tmux", "-L", socket_name, "new-session", "-d", "-s", "demo", "-x", "1880", "-y", "980",
@@ -187,10 +189,10 @@ def render_take(
              f"BUILD_DOCTOR_DEMO_STATUS_FILE={ROOT / 'traces/live_status.json'} bash scripts/agentware_demo/clock_pane.sh"],
             check=True, env=env,
         )
-        subprocess.run(["tmux", "-L", socket_name, "select-pane", "-t", "demo.0"], check=True)
+        subprocess.run(["tmux", "-L", socket_name, "select-pane", "-t", "%0"], check=True)
         terminal = subprocess.Popen(
             ["python3", str(HERE / "tmux_display.py"), "--socket", socket_name,
-             "--main-pane", "demo.0", "--side-pane", "demo.1"],
+             "--main-pane", "%0", "--side-pane", "%1", "--live-log", str(work / "scenario.log")],
             env={**env, "DISPLAY": display}, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
         )
         # Let tmux and Tk paint before recording. This avoids the opening flash.

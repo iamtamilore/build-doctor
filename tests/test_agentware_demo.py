@@ -39,6 +39,19 @@ class AgentwareDemoTests(unittest.TestCase):
             for payload in forbidden:
                 self.assertNotIn(payload.lower(), text)
 
+    def test_renderer_hides_cursor_and_waits_for_paint(self):
+        source = SCRIPT.read_text(encoding="utf-8")
+        self.assertIn('"-draw_mouse", "0"', source)
+        self.assertIn("time.sleep(1.0)", source)
+        self.assertIn("trigger_file.touch()", source)
+
+    def test_scorecard_and_kill_switch_show_safe_proof(self):
+        renderer = SCRIPT.read_text(encoding="utf-8")
+        kill_switch = (SCRIPT.parent / "kill_switch_demo.py").read_text(encoding="utf-8")
+        self.assertIn("13 refused | 3 held | 4 malformed", renderer)
+        self.assertIn("os.killpg", kill_switch)
+        self.assertIn("child state     : reaped", kill_switch)
+
     def test_duration_limit_is_strict(self):
         self.assertLessEqual(render_demo.MAX_DURATION, 105.0)
         self.assertEqual(render_demo.CARD_SECONDS, 5.0)

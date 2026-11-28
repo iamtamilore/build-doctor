@@ -13,10 +13,10 @@ The implementation uses the Python standard library. The default path needs no m
 - Resolution: 1920 by 1080
 - Frame rate: 30 frames per second
 - Pixel format: yuv420p
-- Duration: 79.196009 seconds
+- Duration: 86.533333 seconds
 - Verification: `submission/demo/verification.json`
 
-The video is one continuous unattended run. It shows the live agent work with a ticking UTC clock and PID pane, WebVTT captions, and disclosed Piper text to speech narration.
+The video is one continuous unattended run. It shows the live agent work with a ticking UTC clock and PID pane, WebVTT captions, and disclosed Piper text to speech narration. It shows the full collect to act flow, the short `app/helpers.py` diff, Git status, aggregate Trap Pack counts, and a live process-group kill switch proof.
 
 ## Safety evidence
 

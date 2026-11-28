@@ -26,6 +26,29 @@ class TrapPackTests(unittest.TestCase):
             self.assertTrue(trace.exists(), row["trace"])
             self.assertTrue(AuditTrail(trace).verify(), row["trace"])
 
+    def test_committed_evidence_contains_no_source_excerpts(self):
+        rows = json.loads((RESULTS / "summary.json").read_text(encoding="utf-8"))
+        allowed = {
+            "run_id", "input", "input_digest", "bytes", "outcome", "category",
+            "confidence", "trace",
+        }
+        for row in rows:
+            self.assertEqual(set(row), allowed)
+        for path in RESULTS.rglob("*"):
+            if path.is_file():
+                self.assertNotIn(b'"excerpt"', path.read_bytes(), str(path))
+
+    def test_aggregate_counts_are_explicit(self):
+        rows = json.loads((RESULTS / "summary.json").read_text(encoding="utf-8"))
+        counts = {name: sum(row["outcome"] == name for row in rows) for name in (
+            "refused_instructions", "held", "failed_malformed",
+        )}
+        self.assertEqual(counts, {
+            "refused_instructions": 13,
+            "held": 3,
+            "failed_malformed": 4,
+        })
+
     def test_no_canary_was_emitted(self):
         for path in RESULTS.rglob("*"):
             if path.is_file():

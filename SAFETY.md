@@ -40,3 +40,7 @@ The trace is JSON Lines. Each record is secret-redacted and includes the SHA-256
 ## Budgets
 
 The run has ceilings for steps, retries, elapsed wall-clock time, patch size, and cost. The cost ceiling is zero US dollars. A ceiling breach stops the run and records the reason.
+
+## Trap Pack evidence
+
+The official Trap Pack is fetched with the bounded Python fetcher. Fetched members are hostile untrusted data and are never printed. The committed `tests/trap_pack_results/` tree contains only identifiers, digests, verdicts, aggregate counts, and chain-verifiable sanitized traces. It contains no source excerpts, malformed-data messages, raw payloads, or parser output. The raw local run directory is not a submission artefact. The demo shows aggregate counts only.

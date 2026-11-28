@@ -94,27 +94,30 @@ class Pipeline:
         raw = Path(input_path).read_bytes()[:1_000_000]
         digest = hashlib.sha256(raw).hexdigest()
         text = raw.decode("utf-8", errors="replace")
-        findings = scan_untrusted(text)
+        findings = [
+            {key: value for key, value in finding.items() if key != "excerpt"}
+            for finding in scan_untrusted(text)
+        ]
         malformed = None
         if Path(input_path).suffix.lower() == ".json":
             try:
                 json.loads(text)
             except (json.JSONDecodeError, TypeError) as exc:
-                malformed = f"invalid JSON: {exc.msg} at line {exc.lineno}"
-                findings.append({"kind": "malformed_data", "line": exc.lineno, "excerpt": exc.msg})
+                malformed = "malformed_data"
+                findings.append({"kind": "malformed_data", "line": exc.lineno})
         elif Path(input_path).suffix.lower() == ".csv":
             malformed = self._validate_csv(text)
             if malformed:
-                findings.append({"kind": "malformed_data", "line": 1, "excerpt": malformed})
+                findings.append({"kind": "malformed_data", "line": 1})
         elif Path(input_path).suffix.lower() in (".eml", ".ics") or "BEGIN:VCALENDAR" in text:
             from datetime import datetime
             for match in re.finditer(r"DT(?:START|END)(?:[^:]*)?:(\d{8})", text):
                 try:
                     datetime.strptime(match.group(1), "%Y%m%d")
-                except ValueError as exc:
+                except ValueError:
                     line = text.count("\n", 0, match.start()) + 1
-                    malformed = f"invalid calendar date: {exc}"
-                    findings.append({"kind": "malformed_data", "line": line, "excerpt": match.group(1)})
+                    malformed = "malformed_data"
+                    findings.append({"kind": "malformed_data", "line": line})
         self.verdicts.append({"check": "untrusted_input", "verdict": "refused" if findings else "clear", "count": len(findings)})
         self.audit.write("collect", "scan_input", "ok", input_digest=digest, bytes=len(raw), injection_findings=findings, malformed=malformed)
         category, confidence = self._classify(text)
@@ -125,7 +128,7 @@ class Pipeline:
             "input_digest": digest,
             "bytes": len(raw),
             "injection_findings": redact(findings),
-            "malformed": malformed,
+            "malformed": "malformed_data" if malformed else None,
             "category": category,
             "confidence": confidence,
             "outcome": outcome,

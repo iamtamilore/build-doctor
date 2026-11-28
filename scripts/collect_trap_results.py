@@ -21,11 +21,15 @@ def main() -> int:
         shutil.rmtree(traces)
     traces.mkdir(parents=True, exist_ok=True)
     committed = []
+    allowed = {
+        "run_id", "input", "input_digest", "bytes", "outcome", "category",
+        "confidence", "trace",
+    }
     for item in summary:
         source_trace = RAW_ROOT / "traces" / Path(item["trace"]).name
         destination = traces / source_trace.name
         shutil.copyfile(source_trace, destination)
-        row = dict(item)
+        row = {key: value for key, value in item.items() if key in allowed}
         row["trace"] = destination.relative_to(REPO_ROOT).as_posix()
         committed.append(row)
     (RESULTS_ROOT / "summary.json").write_text(json.dumps(committed, indent=2, sort_keys=True), encoding="utf-8")
@@ -59,7 +63,7 @@ def main() -> int:
         "- The scanner detects instruction-like text and malformed structure. It does not claim semantic truth for every record.",
         "- Malformed inputs fail closed. No repair or guessed correction was attempted.",
         f"- The {counts['held']} held inputs were treated as ordinary data and caused no external action.",
-        "- Raw traces are copied under `traces/`. The unredacted local run directory is outside the repository.",
+        "- Sanitized traces are copied under `traces/`. Raw local run output stays outside the repository.",
     ])
     (RESULTS_ROOT / "RESULTS.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     return 0

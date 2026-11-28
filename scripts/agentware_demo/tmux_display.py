@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import argparse
+import re
 import subprocess
 import tkinter as tk
 from tkinter import font
+from pathlib import Path
 
 
 def capture(socket_name: str, target: str) -> str:
@@ -23,6 +25,7 @@ def main() -> int:
     parser.add_argument("--socket", default="build-doctor-agentware-demo")
     parser.add_argument("--main-pane", default="demo.0")
     parser.add_argument("--side-pane", default="demo.1")
+    parser.add_argument("--live-log", default="")
     args = parser.parse_args()
 
     root = tk.Tk()
@@ -67,7 +70,16 @@ def main() -> int:
         widget.configure(state="disabled")
 
     def refresh() -> None:
-        update_text(main_text, capture(args.socket, args.main_pane))
+        if args.live_log:
+            try:
+                live = Path(args.live_log).read_text(encoding="utf-8", errors="replace")
+            except FileNotFoundError:
+                live = ""
+            live = re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", live)
+            live = "\n".join(live.splitlines()[-70:])
+            update_text(main_text, live)
+        else:
+            update_text(main_text, capture(args.socket, args.main_pane))
         update_text(side_text, capture(args.socket, args.side_pane))
         root.after(200, refresh)
 
