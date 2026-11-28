@@ -3,3 +3,4 @@ __pycache__/
 out/
 /traces/
 KILL_SWITCH
+/submission/demo/*.mp4
